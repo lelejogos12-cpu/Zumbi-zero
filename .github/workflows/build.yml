@@ -1,0 +1,207 @@
+name: APK Ultimo Gerador
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Criar projeto
+        run: |
+          mkdir -p app/src/main/assets app/src/main/java/br/gerador
+          curl -fsSL https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js -o app/src/main/assets/three.js
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'br.gerador'
+            compileSdk 34
+            defaultConfig { applicationId 'br.gerador'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Último Gerador" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/br/gerador/MainActivity.java <<'EOF'
+          package br.gerador;
+          public class MainActivity extends android.app.Activity {
+            protected void onCreate(android.os.Bundle b) {
+              super.onCreate(b);
+              android.webkit.WebView w = new android.webkit.WebView(this);
+              w.getSettings().setJavaScriptEnabled(true);
+              w.getSettings().setDomStorageEnabled(true);
+              setContentView(w);
+              w.loadUrl("file:///android_asset/index.html");
+            }
+          }
+          EOF
+          cat > app/src/main/assets/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="pt-BR"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+          <style>
+          body{margin:0;overflow:hidden;background:#141b26;color:#f2ead8;font:14px sans-serif;touch-action:none;user-select:none}
+          canvas{display:block}
+          button,select,input{font:inherit;background:#2c394d;color:#f2ead8;border:1px solid #56688a;border-radius:6px;padding:8px 10px;margin:2px}
+          button.on{background:#f2b62c;color:#141b26}
+          .bar{position:fixed;left:6px;right:6px;white-space:nowrap;overflow-x:auto}
+          #top{top:4px}#pal{bottom:4px}
+          .box{display:none;position:fixed;inset:6px;background:#1d2736;padding:8px;overflow:auto;border-radius:8px}
+          #grade{display:grid;grid-template-columns:repeat(5,38px);gap:3px;margin:6px 0}
+          #grade div{height:38px;background:#2c394d;border-radius:4px}
+          textarea{width:100%;height:120px;user-select:text}
+          #hud,#joy,#sair,#luz{display:none;position:fixed}
+          #hud{top:8px;left:10px;font-size:16px}
+          #joy{left:24px;bottom:24px;width:110px;height:110px;border-radius:50%;background:#fff2}
+          #sair{right:8px;top:6px}#luz{right:20px;bottom:30px;padding:20px}
+          </style></head><body>
+          <div id="top" class="bar">
+          <button id="bPor" class="on">Colocar</button><button id="bApagar">Apagar</button><button id="bMover">Mover</button>
+          <button id="bGirar">Girar</button><button id="bMais">+</button><button id="bMenos">−</button>
+          <button id="bCriar">Criar peça</button><button id="bTexto">Exportar/Importar</button><button id="bJogar">▶ Jogar</button>
+          </div>
+          <div id="pal" class="bar"></div>
+          <div id="oficina" class="box">
+          <input id="nome" placeholder="Nome da peça" maxlength="16"> Cor <input id="cor" type="color" value="#b5653b">
+          Andar <select id="andar"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select>
+          <label><input id="solida" type="checkbox" checked> Bloqueia passagem</label>
+          <div id="grade"></div>
+          <button id="salvar">Salvar peça</button><button id="limpar">Limpar</button><button class="fechar">Fechar</button>
+          </div>
+          <div id="textos" class="box">
+          <p>Para guardar, copie o texto. Para carregar, cole outro e toque em Importar.</p>
+          <textarea id="txt"></textarea><br>
+          <button id="importar">Importar</button><button id="zerar">Apagar mapa (toque 2x)</button><button class="fechar">Fechar</button> <span id="erro"></span>
+          </div>
+          <div id="hud"></div><div id="joy"></div><button id="sair">Voltar ao editor</button><button id="luz">Luz</button>
+          <script src="three.js"></script>
+          <script>
+          const $=id=>document.getElementById(id), N=20, CHAVE='gerador1';
+          function cubo(x,y,z,w,h,d){return [x,y,z,w,h,d]}
+          function bloco(nome,cor,solida,h,l){const v=[];for(let y=0;y<h;y++)for(let x=0;x<5;x++)for(let z=0;z<l;z++)v.push([x,y,z+Math.floor((5-l)/2),cor]);return {nome,solida,v}}
+          const fixas=[bloco('Parede','#9a8f80',true,4,1),bloco('Casa','#b5653b',true,3,5),bloco('Rua','#454b55',false,1,5),bloco('Carro','#3f7fb5',true,2,3),
+          {nome:'Gerador',solida:true,tipo:'gerador',v:[[1,0,2,'#f2b62c'],[2,0,2,'#f2b62c'],[3,0,2,'#f2b62c'],[2,1,2,'#333333']]},
+          {nome:'Combustível',solida:false,tipo:'gas',v:[[2,0,2,'#d63b2f'],[2,1,2,'#d63b2f']]},
+          {nome:'Zumbi',solida:false,tipo:'zumbi',v:[[2,0,2,'#3d5c45'],[2,1,2,'#6fae5a'],[2,2,2,'#9bd67f']]},
+          {nome:'Início',solida:false,tipo:'inicio',v:[[2,0,2,'#38d6e8']]}];
+          let dados={mapa:{},minhas:[]};
+          try{const s=JSON.parse(localStorage.getItem(CHAVE));if(s&&s.mapa)dados=s}catch(e){}
+          const salvar=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(dados))}catch(e){}};
+          const todas=()=>fixas.concat(dados.minhas), achar=n=>todas().find(p=>p.nome===n);
+          const cena=new THREE.Scene(), cam=new THREE.PerspectiveCamera(50,1,.1,200), ren=new THREE.WebGLRenderer({antialias:true});
+          document.body.prepend(ren.domElement);
+          const ajustar=()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
+          addEventListener('resize',ajustar);ajustar();
+          const amb=new THREE.HemisphereLight(0xdfe8ff,0x30281c,1);cena.add(amb);
+          const lampada=new THREE.PointLight(0xffd27a,0,14);cena.add(lampada);
+          const chao=new THREE.Mesh(new THREE.PlaneGeometry(N,N),new THREE.MeshLambertMaterial({color:0x5d6b48}));
+          chao.rotation.x=-Math.PI/2;cena.add(chao);
+          const linhas=new THREE.GridHelper(N,N,0x222222,0x333333);linhas.position.y=.01;cena.add(linhas);
+          const geo=new THREE.BoxGeometry(.2,.2,.2), mats={};
+          const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+          function modelo(p,rot){const g=new THREE.Group(),f=new THREE.Group();
+            p.v.forEach(([x,y,z,c])=>{const m=new THREE.Mesh(geo,mat(c));m.position.set((x-2)*.2,y*.2+.1,(z-2)*.2);f.add(m)});
+            f.rotation.y=rot*Math.PI/2;g.add(f);return g}
+          let objs={};
+          function por(k){if(objs[k]){cena.remove(objs[k]);delete objs[k]}
+            const c=dados.mapa[k];if(!c)return;const p=achar(c.n);if(!p)return;
+            const [x,z]=k.split(',').map(Number),m=modelo(p,c.r);m.position.set(x-N/2+.5,0,z-N/2+.5);cena.add(m);objs[k]=m}
+          function redesenhar(){Object.keys(objs).forEach(k=>{cena.remove(objs[k]);delete objs[k]});Object.keys(dados.mapa).forEach(por)}
+          let modo='Por', sel='Parede', rot=0, alvo={x:0,z:0}, dist=20, jogo=null;
+          function paleta(){$('pal').innerHTML='';todas().forEach(p=>{const b=document.createElement('button');b.textContent=p.nome;
+            b.className=p.nome===sel?'on':'';b.onclick=()=>{sel=p.nome;paleta()};$('pal').appendChild(b)})}
+          ['Por','Apagar','Mover'].forEach(m=>$('b'+m).onclick=()=>{modo=m;['Por','Apagar','Mover'].forEach(n=>$('b'+n).className=n===m?'on':'')});
+          $('bGirar').onclick=()=>{rot=(rot+1)%4;$('bGirar').textContent='Girar '+rot*90+'°'};
+          $('bMais').onclick=()=>dist=Math.max(6,dist-3);$('bMenos').onclick=()=>dist=Math.min(36,dist+3);
+          const raio=new THREE.Raycaster();
+          function editar(e){const r=new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);raio.setFromCamera(r,cam);
+            const h=raio.intersectObject(chao)[0];if(!h)return;
+            const x=Math.floor(h.point.x+N/2),z=Math.floor(h.point.z+N/2);if(x<0||z<0||x>=N||z>=N)return;const k=x+','+z;
+            if(modo==='Apagar')delete dados.mapa[k];else{
+              if(achar(sel).tipo==='inicio')Object.keys(dados.mapa).forEach(q=>{if(dados.mapa[q].n===sel){delete dados.mapa[q];por(q)}});
+              dados.mapa[k]={n:sel,r:rot}}
+            por(k);salvar()}
+          let toque=null;const tela=ren.domElement;
+          tela.onpointerdown=e=>{if(!jogo)toque={x:e.clientX,y:e.clientY,andou:false}};
+          tela.onpointermove=e=>{if(!toque)return;const dx=e.clientX-toque.x,dy=e.clientY-toque.y;
+            if(modo==='Mover'){alvo.x-=dx*dist/500;alvo.z-=dy*dist/500;toque.x=e.clientX;toque.y=e.clientY}else if(Math.hypot(dx,dy)>12)toque.andou=true};
+          tela.onpointerup=e=>{if(toque&&!toque.andou&&modo!=='Mover')editar(e);toque=null};
+          let vox={};
+          function grade(){const a=$('andar').value;$('grade').innerHTML='';for(let z=0;z<5;z++)for(let x=0;x<5;x++){
+            const d=document.createElement('div'),k=x+','+a+','+z;d.style.background=vox[k]||'';
+            d.onclick=()=>{if(vox[k]===$('cor').value)delete vox[k];else vox[k]=$('cor').value;grade()};$('grade').appendChild(d)}}
+          $('bCriar').onclick=()=>{$('oficina').style.display='block';grade()};
+          $('andar').onchange=grade;$('limpar').onclick=()=>{vox={};grade()};
+          $('salvar').onclick=()=>{const nome=$('nome').value.trim(),v=Object.keys(vox).map(k=>[...k.split(',').map(Number),vox[k]]);
+            if(!nome||!v.length||fixas.some(p=>p.nome===nome)){$('nome').value='';$('nome').placeholder='Use um nome novo e pinte blocos';return}
+            dados.minhas=dados.minhas.filter(p=>p.nome!==nome);dados.minhas.push({nome,v,solida:$('solida').checked});
+            sel=nome;salvar();paleta();redesenhar();$('oficina').style.display='none'};
+          document.querySelectorAll('.fechar').forEach(b=>b.onclick=()=>b.parentNode.style.display='none');
+          $('bTexto').onclick=()=>{$('textos').style.display='block';$('txt').value=JSON.stringify(dados);$('erro').textContent=''};
+          $('importar').onclick=()=>{try{const s=JSON.parse($('txt').value);if(!s.mapa||!Array.isArray(s.minhas))throw 0;dados=s;salvar();paleta();redesenhar();$('textos').style.display='none'}catch(e){$('erro').textContent='Texto inválido. Cole o mapa completo.'}};
+          let confirma=0;$('zerar').onclick=()=>{if(Date.now()-confirma<2000){dados.mapa={};salvar();redesenhar();$('textos').style.display='none'}confirma=Date.now()};
+          let eixo={x:0,y:0};
+          const joy=$('joy');
+          joy.onpointerdown=joy.onpointermove=e=>{if(!e.buttons&&e.type==='pointermove')return;joy.setPointerCapture(e.pointerId);const r=joy.getBoundingClientRect();
+            let x=(e.clientX-r.left-55)/45,y=(e.clientY-r.top-55)/45,m=Math.max(1,Math.hypot(x,y));eixo={x:x/m,y:y/m}};
+          joy.onpointerup=joy.onpointercancel=()=>eixo={x:0,y:0};
+          function modoJogo(j){['top','pal'].forEach(i=>$(i).style.display=j?'none':'block');['hud','joy','sair','luz'].forEach(i=>$(i).style.display=j?'block':'none');linhas.visible=!j}
+          function celula(x,z){const i=Math.floor(x+N/2),k=Math.floor(z+N/2);if(i<0||k<0||i>=N||k>=N)return false;const c=dados.mapa[i+','+k];return !c||!achar(c.n)||!achar(c.n).solida}
+          function andar(o,dx,dz){if(celula(o.x+dx+Math.sign(dx)*.2,o.z))o.x+=dx;if(celula(o.x,o.z+dz+Math.sign(dz)*.2))o.z+=dz}
+          $('bJogar').onclick=()=>{
+            jogo={zumbis:[],vida:100,gas:40,luz:false,t:0,fim:'',pos:new THREE.Vector3(0,0,0),geradores:[]};
+            Object.keys(dados.mapa).forEach(k=>{const p=achar(dados.mapa[k].n),o=objs[k];if(!p||!o)return;
+              if(p.tipo==='inicio'){jogo.pos.copy(o.position);o.visible=false}
+              if(p.tipo==='gerador')jogo.geradores.push(o.position);
+              if(p.tipo==='zumbi'){o.visible=false;const z=modelo(p,0);z.position.copy(o.position);cena.add(z);jogo.zumbis.push(z)}});
+            jogo.eu=modelo(achar('Zumbi'),0);jogo.eu.children[0].children.forEach(m=>m.material=mat('#38d6e8'));cena.add(jogo.eu);modoJogo(true)};
+          $('sair').onclick=()=>{jogo.zumbis.concat(jogo.eu).forEach(o=>cena.remove(o));jogo=null;eixo={x:0,y:0};lampada.intensity=0;amb.intensity=1;cena.background=null;redesenhar();modoJogo(false)};
+          $('luz').onclick=()=>{if(jogo&&jogo.gas>0)jogo.luz=!jogo.luz};
+          function passo(dt){const j=jogo;if(j.fim)return;j.t+=dt;
+            andar(j.pos,eixo.x*3*dt,eixo.y*3*dt);j.eu.position.copy(j.pos);
+            const noite=j.t%90>45, perto=j.geradores.find(g=>g.distanceTo(j.pos)<2);
+            if(j.luz){j.gas-=2*dt;if(j.gas<=0){j.gas=0;j.luz=false}}
+            Object.keys(dados.mapa).forEach(k=>{const o=objs[k];if(o&&o.visible&&dados.mapa[k].n==='Combustível'&&o.position.distanceTo(j.pos)<.8){o.visible=false;j.gas+=30}});
+            amb.intensity=noite?.18:1;const g=perto||j.geradores[0]||j.pos;lampada.position.set(g.x,3,g.z);lampada.intensity=j.luz?2:0;
+            j.zumbis.forEach(z=>{const d=z.position.distanceTo(j.pos),ve=j.luz?30:(noite?4:6);
+              if(d<ve&&d>.5)andar(z.position,(j.pos.x-z.position.x)/d*(noite?1.8:1.1)*dt,(j.pos.z-z.position.z)/d*(noite?1.8:1.1)*dt);
+              if(d<.7)j.vida-=20*dt});
+            if(j.vida<=0)j.fim='Você foi pego!';else if(j.t>=270)j.fim='Você sobreviveu a 3 noites!';
+            $('hud').textContent=j.fim||('Vida '+Math.ceil(j.vida)+' | Combustível '+Math.ceil(j.gas)+' | '+(noite?'Noite ':'Dia ')+(Math.floor(j.t/90)+1))}
+          let antes=0;
+          function loop(t){const dt=Math.min(.05,(t-antes)/1000);antes=t;
+            if(jogo){passo(dt);cam.position.set(jogo.pos.x,9,jogo.pos.z+7);cam.lookAt(jogo.pos)}
+            else{cam.position.set(alvo.x,dist,alvo.z+dist*.7);cam.lookAt(alvo.x,0,alvo.z)}
+            ren.render(cena,cam);requestAnimationFrame(loop)}
+          paleta();redesenhar();requestAnimationFrame(loop);
+          </script></body></html>
+          EOF
+      - name: Compilar
+        run: gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UltimoGerador-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
