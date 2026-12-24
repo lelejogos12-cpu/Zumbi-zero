@@ -69,22 +69,22 @@ jobs:
           button.on{background:#f2b62c;color:#141b26}
           .bar{position:fixed;left:6px;right:6px;white-space:nowrap;overflow-x:auto}
           #top{top:4px}#pal{bottom:4px}#ajuda{position:fixed;left:8px;bottom:56px;background:#000a;padding:6px 10px;border-radius:6px;pointer-events:none}
-          #mira,#atacar{display:none;position:fixed}#mira{left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px}#atacar{right:20px;bottom:100px;padding:20px}
+          #mira,#atacar,#bFaca,#bRec,#bUsar{display:none;position:fixed}#bFaca{right:130px;bottom:40px;padding:18px}#bRec{right:125px;bottom:120px}#bUsar{left:35%;bottom:20%;width:30%;background:#f2b62c;color:#141b26}#mira{left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px}#atacar{right:20px;bottom:70px;padding:24px}
           .box{display:none;position:fixed;inset:6px;background:#1d2736;padding:8px;overflow:auto;border-radius:8px}
           #grade{display:grid;grid-template-columns:repeat(5,38px);gap:3px;margin:6px 0}
           #grade div{height:38px;background:#2c394d;border-radius:4px}
           textarea{width:100%;height:120px;user-select:text}
-          #hud,#joy,#sair,#luz{display:none;position:fixed}
+          #hud,#joy,#sair{display:none;position:fixed}
           #hud{top:8px;left:10px;font-size:16px}
           #joy{left:24px;bottom:24px;width:110px;height:110px;border-radius:50%;background:#fff2}
-          #sair{right:8px;top:6px}#luz{right:20px;bottom:30px;padding:20px}
+          #sair{right:8px;top:6px}
           </style></head><body>
           <div id="top" class="bar">
           <button id="bPor" class="on">✏️ Colocar</button><button id="bApagar">🧽 Apagar</button><button id="bMover">✋ Mover mapa</button>
           <button id="bGirar">Girar</button><button id="bMais">+</button><button id="bMenos">−</button>
           <button id="bAnim">🖐 Animar braços</button><button id="bExemplo">Mapa exemplo</button><button id="bCriar">Criar peça</button><button id="bTexto">Exportar/Importar</button><button id="bJogar">▶ Jogar</button>
           </div>
-          <div id="ajuda"></div><div id="pal" class="bar"></div><div id="mira">+</div><button id="atacar">Atacar</button>
+          <div id="ajuda"></div><div id="pal" class="bar"></div><div id="mira">+</div><button id="atacar">Atirar</button><button id="bFaca">🔪 Faca</button><button id="bRec">Recarregar</button><button id="bUsar"></button>
           <div id="oficina" class="box">
           <input id="nome" placeholder="Nome da peça" maxlength="16"> Cor <input id="cor" type="color" value="#b5653b">
           Andar <select id="andar"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select>
@@ -97,7 +97,7 @@ jobs:
           <textarea id="txt"></textarea><br>
           <button id="importar">Importar</button><button id="zerar">Apagar mapa (toque 2x)</button><button class="fechar">Fechar</button> <span id="erro"></span>
           </div>
-          <div id="hud"></div><div id="joy"></div><button id="sair">Voltar ao editor</button><button id="luz">Luz</button>
+          <div id="hud"></div><div id="joy"></div><button id="sair">Voltar ao editor</button>
           <script src="three.js"></script><script src="bracos.js"></script>
           <script>
           const $=id=>document.getElementById(id), N=20, CHAVE='gerador1';
@@ -107,6 +107,8 @@ jobs:
           {nome:'Gerador',solida:true,tipo:'gerador',v:[[1,0,2,'#f2b62c'],[2,0,2,'#f2b62c'],[3,0,2,'#f2b62c'],[2,1,2,'#333333']]},
           {nome:'Combustível',solida:false,tipo:'gas',v:[[2,0,2,'#d63b2f'],[2,1,2,'#d63b2f']]},
           {nome:'Zumbi',solida:false,tipo:'zumbi',v:[[2,0,2,'#3d5c45'],[2,1,2,'#6fae5a'],[2,2,2,'#9bd67f']]},
+          {nome:'Porta',solida:true,tipo:'porta',preco:750,v:[0,1,2,3,4].flatMap(x=>[0,1,2,3].map(y=>[x,y,2,x===3&&y===1?'#d8b23a':x%2?'#6b3f22':'#7d4b29']))},
+          ...[['Escopeta',1500,6,8,.9,32],['Submetralhadora',1000,30,2,.09,120],['Rifle',1200,8,5,.3,96]].map(([a,preco,pente,dano,cad,res])=>({nome:'Parede '+a,solida:true,tipo:'arma',arma:{nome:a,pente,dano,cad,res},preco,v:bloco('', '#5b4a44',true,4,5).v})),
           {nome:'Início',solida:false,tipo:'inicio',v:[[2,0,2,'#38d6e8']]}];
           let dados={mapa:{},minhas:[]};
           try{const s=JSON.parse(localStorage.getItem(CHAVE));if(s&&s.mapa)dados=s}catch(e){}
@@ -125,7 +127,14 @@ jobs:
           const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
           function modelo(p,rot){const g=new THREE.Group(),f=new THREE.Group();
             p.v.forEach(([x,y,z,c])=>{const m=new THREE.Mesh(geo,mat(c));m.position.set((x-2)*.2,y*.2+.1,(z-2)*.2);f.add(m)});
-            f.rotation.y=rot*Math.PI/2;g.scale.y=2;g.add(f);return g}
+            f.rotation.y=rot*Math.PI/2;g.scale.y=2;
+            if(p.tipo==='arma'){const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.strokeStyle=c.fillStyle='#f4f1e4';c.lineWidth=5;c.lineJoin='round';
+              const linha=a=>{c.beginPath();a.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.stroke()};
+              const n=p.arma.nome;linha([[20,100],[235,100],[235,118],[150,120],[130,135],[90,135],[70,170],[25,170],[50,125],[20,118]]);
+              if(n==='Submetralhadora')linha([[135,135],[165,135],[185,195],[155,200]]);if(n==='Escopeta')linha([[150,122],[220,122],[220,140],[150,140]]);if(n==='Rifle')linha([[90,80],[170,80],[170,98],[90,98]]);
+              c.font='bold 24px sans-serif';c.textAlign='center';c.fillText(n,128,52);c.fillText('$'+p.preco,128,232);
+              const m=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true});
+              for(let i=0;i<4;i++){const q=new THREE.Mesh(new THREE.PlaneGeometry(.96,.5),m),a=i*Math.PI/2;q.position.set(Math.sin(a)*.505,.45,Math.cos(a)*.505);q.rotation.y=a;g.add(q)}}g.add(f);return g}
           let objs={};
           function por(k){if(objs[k]){cena.remove(objs[k]);delete objs[k]}
             const c=dados.mapa[k];if(!c)return;const p=achar(c.n);if(!p)return;
@@ -164,56 +173,91 @@ jobs:
           $('bTexto').onclick=()=>{$('textos').style.display='block';$('txt').value=JSON.stringify(dados);$('erro').textContent=''};
           $('importar').onclick=()=>{try{const s=JSON.parse($('txt').value);if(!s.mapa||!Array.isArray(s.minhas))throw 0;dados=s;salvar();paleta();redesenhar();$('textos').style.display='none'}catch(e){$('erro').textContent='Texto inválido. Cole o mapa completo.'}};
           let confirma=0;$('zerar').onclick=()=>{if(Date.now()-confirma<2000){dados.mapa={};salvar();redesenhar();$('textos').style.display='none'}confirma=Date.now()};
-          let eixo={x:0,y:0};
           const rig=criarBracos(),cenaB=new THREE.Scene();cenaB.add(rig.raiz);ren.autoClear=false;
           const AJUDA={Por:'Escolha uma peça embaixo e toque ou arraste no mapa',Apagar:'Toque ou arraste sobre o que quer apagar',Mover:'Arraste para mover o mapa. Use + e − para zoom'};
           const dica=()=>$('ajuda').textContent=AJUDA[modo]+(modo==='Por'?' • Selecionada: '+sel:'');
           $('top').addEventListener('click',dica);$('pal').addEventListener('click',dica);dica();
           $('bAnim').onclick=()=>location.href='anim.html';
-          $('bExemplo').onclick=()=>{dados.mapa={};const p=(x,z,n)=>dados.mapa[x+','+z]={n,r:0};
-            for(let i=3;i<17;i++){p(i,3,'Parede');p(i,16,'Parede')}p(10,13,'Início');p(10,11,'Gerador');p(7,9,'Combustível');p(13,7,'Combustível');p(5,5,'Zumbi');p(14,5,'Zumbi');p(10,5,'Zumbi');p(6,12,'Carro');p(14,11,'Casa');salvar();redesenhar()};
+          function exemplo(){dados.mapa={};const p=(x,z,n)=>dados.mapa[x+','+z]={n,r:0};
+           for(let i=0;i<20;i++){p(i,0,'Parede');p(i,19,'Parede');p(0,i,'Parede');p(19,i,'Parede')}
+           for(let x=1;x<19;x++){p(x,13,'Parede');p(x,6,'Parede')}for(let z=7;z<13;z++){p(6,z,'Parede');p(13,z,'Parede')}
+           [[9,13],[10,13],[6,9],[6,10],[13,9],[13,10],[9,6],[10,6]].forEach(a=>p(a[0],a[1],'Porta'));
+           p(10,17,'Início');p(4,13,'Parede Rifle');p(0,9,'Parede Submetralhadora');p(19,10,'Parede Escopeta');
+           [[8,8],[11,8],[8,10],[11,10]].forEach(a=>p(a[0],a[1],'Carro'));
+           [[2,15],[17,15],[2,8],[17,8],[3,2],[16,2]].forEach(a=>p(a[0],a[1],'Zumbi'));salvar();redesenhar()}
+          $('bExemplo').onclick=exemplo;
           let olhar=null;
           addEventListener('pointerdown',e=>{if(jogo&&e.target===ren.domElement)olhar={id:e.pointerId,x:e.clientX,y:e.clientY}});
           addEventListener('pointermove',e=>{if(!jogo||!olhar||e.pointerId!==olhar.id)return;jogo.yaw-=(e.clientX-olhar.x)*.005;jogo.pitch=Math.max(-1,Math.min(1,jogo.pitch-(e.clientY-olhar.y)*.004));olhar.x=e.clientX;olhar.y=e.clientY});
-          addEventListener('pointerup',e=>{if(olhar&&e.pointerId===olhar.id)olhar=null});
-          $('atacar').onpointerdown=()=>{const j=jogo;if(!j||j.golpe>=0||j.fim)return;j.golpe=0;
-            const fx=-Math.sin(j.yaw),fz=-Math.cos(j.yaw),z=j.zumbis.find(z=>{const dx=z.position.x-j.pos.x,dz=z.position.z-j.pos.z,d=Math.hypot(dx,dz);return d<1.6&&(dx*fx+dz*fz)/d>.7});
-            if(z){z.userData.hp=(z.userData.hp||3)-1;z.position.x+=fx*.3*(celula(z.position.x+fx*.5,z.position.z)?1:0);z.position.z+=fz*.3*(celula(z.position.x,z.position.z+fz*.5)?1:0);
-              if(!z.userData.hp){cena.remove(z);j.zumbis=j.zumbis.filter(q=>q!==z)}}};
+          const fim=e=>{if(olhar&&e.pointerId===olhar.id)olhar=null};addEventListener('pointerup',fim);addEventListener('pointercancel',fim);
+          const idx=(x,z)=>[Math.floor(x+N/2),Math.floor(z+N/2)];
+          function caminho(){const [a,b]=idx(jogo.pos.x,jogo.pos.z),d={[a+','+b]:0},fila=[[a,b]];
+           for(let i=0;i<fila.length;i++){const [x,z]=fila[i];[[1,0],[-1,0],[0,1],[0,-1]].forEach(([u,v])=>{const k=(x+u)+','+(z+v);
+            if(d[k]===undefined&&celula(x+u-N/2+.5,z+v-N/2+.5)){d[k]=d[x+','+z]+1;fila.push([x+u,z+v])}})}return d}
+          function zumbi(){const g=new THREE.Group(),pele=0x7d9a6a,roupa=[0x4a4f3c,0x5b4038,0x39485a][Math.random()*3|0];
+           const peca=(c,w,h,d,x,y,z,pai)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);(pai||g).add(m);return m};
+           const membro=(x,y,c,c2,len)=>{const o=new THREE.Group();o.position.set(x,y,0);g.add(o);peca(c,.12,len,.12,0,-len/2,0,o);peca(c2,.1,.1,.11,0,-len-.04,0,o);return o};
+           peca(roupa,.36,.42,.2,0,.82,0);peca(0x2a2a30,.34,.12,.19,0,.56,0);peca(0x5a1010,.14,.1,.02,.05,.86,.105);
+           peca(pele,.23,.24,.22,0,1.17,.02);peca(0x3a3020,.24,.06,.23,0,1.31,.02);peca(0xffd23a,.05,.035,.02,-.055,1.2,.135);peca(0xffd23a,.05,.035,.02,.055,1.2,.135);peca(0x2b0808,.11,.04,.02,0,1.09,.135);
+           g.userData.p=[membro(-.1,.52,0x2f3440,0x1c1612,.42),membro(.1,.52,0x2f3440,0x1c1612,.42)];
+           g.userData.b=[membro(-.25,.98,roupa,pele,.4),membro(.25,.98,roupa,pele,.4)];g.userData.b.forEach(b=>b.rotation.x=-1.4);return g}
+          const pistola=()=>({nome:'M1911',pente:7,dano:3,cad:.22,res:56,n:7});
+          function recarregar(){const j=jogo,a=j&&j.arma;if(!a||j.acao||a.n>=a.pente||!a.res)return;j.acao={nome:'Recarregar',t:0,dur:j.anims.Recarregar.dur}}
+          function ferir(z,d){z.userData.hp-=d;jogo.din+=10;if(z.userData.hp<=0){jogo.din+=60;cena.remove(z);jogo.zumbis=jogo.zumbis.filter(q=>q!==z)}}
+          function alvoFrente(alcance,abre){const j=jogo,fx=-Math.sin(j.yaw),fz=-Math.cos(j.yaw);let melhor=null,md=alcance;
+           j.zumbis.forEach(z=>{const dx=z.position.x-j.pos.x,dz=z.position.z-j.pos.z,f=dx*fx+dz*fz,l=Math.abs(dx*fz-dz*fx);
+            if(f>0&&f<md&&l<abre){for(let q=.3;q<f;q+=.3)if(!celula(j.pos.x+fx*q,j.pos.z+fz*q))return;melhor=z;md=f}});return melhor}
+          let gatilho=false;
+          $('atacar').onpointerdown=()=>gatilho=true;['pointerup','pointercancel','pointerleave'].forEach(n=>$('atacar').addEventListener(n,()=>gatilho=false));
+          function atirar(){const j=jogo,a=j.arma;if(j.acao||j.fim)return;if(!a.n){recarregar();return}a.n--;j.acao={nome:'Atirar',t:0,dur:a.cad};
+           const z=alvoFrente(12,.3);if(z)ferir(z,a.dano)}
+          $('bFaca').onpointerdown=()=>{const j=jogo;if(!j||j.fim||(j.acao&&j.acao.nome==='Faca'))return;j.acao={nome:'Faca',t:0,dur:j.anims.Faca.dur,hit:false}};
+          $('bRec').onpointerdown=recarregar;
+          function perto(){const [x,z]=idx(jogo.pos.x,jogo.pos.z);for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+u)+','+(z+v),c=dados.mapa[k],p=c&&achar(c.n);
+           if(p&&(p.tipo==='arma'||(p.tipo==='porta'&&!jogo.abertas[k])))return {k,p}}return null}
+          $('bUsar').onclick=()=>{const j=jogo,a=j&&perto();if(!a||j.din<a.p.preco)return;j.din-=a.p.preco;
+           if(a.p.tipo==='arma'){j.arma={...a.p.arma,n:a.p.arma.pente};j.acao=null;return}
+           const abre=k=>{const c=dados.mapa[k];if(!c||c.n!==a.p.nome||j.abertas[k])return;j.abertas[k]=1;objs[k].visible=false;const [x,z]=k.split(',').map(Number);[[x+1,z],[x-1,z],[x,z+1],[x,z-1]].forEach(q=>abre(q.join(',')))};abre(a.k)};
+          let eixo={x:0,y:0};
           const joy=$('joy');
           joy.onpointerdown=joy.onpointermove=e=>{if(!e.buttons&&e.type==='pointermove')return;joy.setPointerCapture(e.pointerId);const r=joy.getBoundingClientRect();
-            let x=(e.clientX-r.left-55)/45,y=(e.clientY-r.top-55)/45,m=Math.max(1,Math.hypot(x,y));eixo={x:x/m,y:y/m}};
+           let x=(e.clientX-r.left-55)/45,y=(e.clientY-r.top-55)/45,m=Math.max(1,Math.hypot(x,y));eixo={x:x/m,y:y/m}};
           joy.onpointerup=joy.onpointercancel=()=>eixo={x:0,y:0};
-          function modoJogo(j){['top','pal'].forEach(i=>$(i).style.display=j?'none':'block');['hud','joy','sair','luz','mira','atacar'].forEach(i=>$(i).style.display=j?'block':'none');linhas.visible=!j;$('ajuda').style.display=j?'none':'block'}
-          function celula(x,z){const i=Math.floor(x+N/2),k=Math.floor(z+N/2);if(i<0||k<0||i>=N||k>=N)return false;const c=dados.mapa[i+','+k];return !c||!achar(c.n)||!achar(c.n).solida}
-          function andar(o,dx,dz){if(celula(o.x+dx+Math.sign(dx)*.2,o.z))o.x+=dx;if(celula(o.x,o.z+dz+Math.sign(dz)*.2))o.z+=dz}
-          $('bJogar').onclick=()=>{
-            jogo={zumbis:[],yaw:0,pitch:0,golpe:-1,anims:lerAnims(),vida:100,gas:40,luz:false,t:0,fim:'',pos:new THREE.Vector3(0,0,0),geradores:[]};
-            Object.keys(dados.mapa).forEach(k=>{const p=achar(dados.mapa[k].n),o=objs[k];if(!p||!o)return;
-              if(p.tipo==='inicio'){jogo.pos.copy(o.position);o.visible=false}
-              if(p.tipo==='gerador')jogo.geradores.push(o.position);
-              if(p.tipo==='zumbi'){o.visible=false;const z=modelo(p,0);z.position.copy(o.position);cena.add(z);jogo.zumbis.push(z)}});
-            modoJogo(true)};
-          $('sair').onclick=()=>{jogo.zumbis.forEach(o=>cena.remove(o));jogo=null;eixo={x:0,y:0};lampada.intensity=0;amb.intensity=1;cena.background=null;redesenhar();modoJogo(false)};
-          $('luz').onclick=()=>{if(jogo&&jogo.gas>0)jogo.luz=!jogo.luz};
-          function passo(dt){const j=jogo;if(j.fim)return;j.t+=dt;
-            const c=Math.cos(j.yaw),n=Math.sin(j.yaw);andar(j.pos,(eixo.x*c+eixo.y*n)*2.5*dt,(eixo.y*c-eixo.x*n)*2.5*dt);
-            let nome=Math.hypot(eixo.x,eixo.y)>.1?'Andar':'Parado',ta=j.t;if(j.golpe>=0){j.golpe+=dt;if(j.golpe>=j.anims.Atacar.dur)j.golpe=-1;else{nome='Atacar';ta=j.golpe}}
-            aplicar(rig,amostra(j.anims[nome],ta));
-            const noite=j.t%90>45, perto=j.geradores.find(g=>g.distanceTo(j.pos)<2);
-            if(j.luz){j.gas-=2*dt;if(j.gas<=0){j.gas=0;j.luz=false}}
-            Object.keys(dados.mapa).forEach(k=>{const o=objs[k];if(o&&o.visible&&dados.mapa[k].n==='Combustível'&&o.position.distanceTo(j.pos)<.8){o.visible=false;j.gas+=30}});
-            amb.intensity=noite?.18:1;const g=perto||j.geradores[0]||j.pos;lampada.position.set(g.x,3,g.z);lampada.intensity=j.luz?2:0;
-            j.zumbis.forEach(z=>{const d=z.position.distanceTo(j.pos),ve=j.luz?30:(noite?4:6);
-              if(d<ve&&d>.5)andar(z.position,(j.pos.x-z.position.x)/d*(noite?1.8:1.1)*dt,(j.pos.z-z.position.z)/d*(noite?1.8:1.1)*dt);
-              if(d<.7)j.vida-=20*dt});
-            if(j.vida<=0)j.fim='Você foi pego!';else if(j.t>=270)j.fim='Você sobreviveu a 3 noites!';
-            $('hud').textContent=j.fim||('Vida '+Math.ceil(j.vida)+' | Combustível '+Math.ceil(j.gas)+' | '+(noite?'Noite ':'Dia ')+(Math.floor(j.t/90)+1))}
+          const HUD=['hud','joy','sair','mira','atacar','bFaca','bRec'];
+          function modoJogo(j){['top','pal','ajuda'].forEach(i=>$(i).style.display=j?'none':'block');HUD.forEach(i=>$(i).style.display=j?'block':'none');$('bUsar').style.display='none';linhas.visible=!j;amb.intensity=j?.65:1;cena.fog=j?new THREE.Fog(0x0b0d12,3,14):null}
+          function celula(x,z){const [i,k]=idx(x,z);if(i<0||k<0||i>=N||k>=N)return false;const c=dados.mapa[i+','+k],p=c&&achar(c.n);return !p||!p.solida||!!(jogo&&jogo.abertas[i+','+k])}
+          function andar(o,dx,dz){if(celula(o.x+dx+Math.sign(dx)*.22,o.z))o.x+=dx;if(celula(o.x,o.z+dz+Math.sign(dz)*.22))o.z+=dz}
+          $('bJogar').onclick=()=>{jogo={zumbis:[],spawns:[],abertas:{},yaw:0,pitch:0,anims:lerAnims(),arma:pistola(),din:500,vida:100,round:0,falta:0,espera:2,sp:0,dano:9,t:0,fim:'',acao:null,pos:new THREE.Vector3(0,0,0)};
+           Object.keys(dados.mapa).forEach(k=>{const p=achar(dados.mapa[k].n),o=objs[k];if(!p||!o)return;
+            if(p.tipo==='inicio'){jogo.pos.copy(o.position);o.visible=false}if(p.tipo==='zumbi'){o.visible=false;jogo.spawns.push(o.position)}});modoJogo(true)};
+          $('sair').onclick=()=>{jogo.zumbis.forEach(o=>cena.remove(o));jogo=null;gatilho=false;eixo={x:0,y:0};redesenhar();modoJogo(false)};
+          function passo(dt){const j=jogo;if(j.fim)return;j.t+=dt;j.dano+=dt;
+           const c=Math.cos(j.yaw),s=Math.sin(j.yaw),movendo=Math.hypot(eixo.x,eixo.y)>.1;andar(j.pos,(eixo.x*c+eixo.y*s)*2.5*dt,(eixo.y*c-eixo.x*s)*2.5*dt);
+           if(gatilho)atirar();
+           let nome=movendo?'Andar':'Parado',ta=j.t;const a=j.acao;
+           if(a){a.t+=dt;nome=a.nome;ta=Math.min(a.t,j.anims[nome].dur-.001);
+            if(nome==='Faca'&&!a.hit&&a.t>.27){a.hit=true;const z=alvoFrente(1.4,.7);if(z)ferir(z,9)}
+            if(a.t>=a.dur){if(nome==='Recarregar'){const w=j.arma,q=Math.min(w.pente-w.n,w.res);w.n+=q;w.res-=q}j.acao=null}}
+           aplicar(rig,amostra(j.anims[nome],ta));rig.faca.visible=nome==='Faca';
+           if(!j.zumbis.length&&!j.falta){j.espera-=dt;if(j.espera<=0){j.round++;j.falta=4+j.round*2;j.espera=5}}
+           const d=caminho();j.sp-=dt;
+           if(j.falta&&j.sp<=0&&j.zumbis.length<12){const ok=j.spawns.filter(p=>d[idx(p.x,p.z).join(',')]>2);if(ok.length){const z=zumbi();z.position.copy(ok[Math.random()*ok.length|0]);z.userData.hp=6+j.round*3;cena.add(z);j.zumbis.push(z);j.falta--;j.sp=1.5}}
+           j.zumbis.forEach(z=>{const [x,y]=idx(z.position.x,z.position.z),dist=Math.hypot(j.pos.x-z.position.x,j.pos.z-z.position.z);let tx=j.pos.x,tz=j.pos.z;
+            if(d[x+','+y]>1){for(const [u,v] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(d[u+','+v]<d[x+','+y]){tx=u-N/2+.5;tz=v-N/2+.5;break}}
+            const dx=tx-z.position.x,dz=tz-z.position.z,m=Math.hypot(dx,dz)||1,vel=Math.min(1.9,.7+j.round*.1)*dt;
+            z.rotation.y=Math.atan2(dx,dz);if(dist>.6){z.position.x+=dx/m*vel;z.position.z+=dz/m*vel;const g=Math.sin(j.t*6+z.id)*.5;z.userData.p[0].rotation.x=g;z.userData.p[1].rotation.x=-g}
+            else{j.vida-=30*dt;j.dano=0;z.userData.b.forEach(b=>b.rotation.x=-1.4+Math.sin(j.t*10)*.5)}});
+           if(j.dano>4)j.vida=Math.min(100,j.vida+25*dt);
+           if(j.vida<=0){j.fim='Você foi pego no round '+j.round;gatilho=false}
+           const u=perto(),bu=$('bUsar');bu.style.display=u?'block':'none';if(u)bu.textContent=(u.p.tipo==='porta'?'Abrir porta':'Comprar '+u.p.arma.nome)+' — $'+u.p.preco;
+           $('hud').textContent=j.fim||('Round '+j.round+' | $'+j.din+' | Vida '+Math.ceil(j.vida)+' | '+j.arma.nome+' '+j.arma.n+'/'+j.arma.res)}
           let antes=0;
           function loop(t){const dt=Math.min(.05,(t-antes)/1000);antes=t;
-            if(jogo){passo(dt);cam.position.set(jogo.pos.x,1.1,jogo.pos.z);cam.rotation.set(jogo.pitch,jogo.yaw,0,'YXZ')}
-            else{cam.position.set(alvo.x,dist*1.2,alvo.z+dist*.15);cam.lookAt(alvo.x,0,alvo.z)}
-            ren.clear();ren.render(cena,cam);if(jogo){ren.clearDepth();rig.raiz.position.copy(cam.position);rig.raiz.quaternion.copy(cam.quaternion);ren.render(cenaB,cam)}requestAnimationFrame(loop)}
+           if(jogo){passo(dt);const b=Math.hypot(eixo.x,eixo.y)*Math.sin(jogo.t*9)*.02;cam.position.set(jogo.pos.x,1.1+b,jogo.pos.z);cam.rotation.set(jogo.pitch,jogo.yaw,0,'YXZ')}
+           else{cam.position.set(alvo.x,dist*1.2,alvo.z+dist*.15);cam.lookAt(alvo.x,0,alvo.z)}
+           cena.background=jogo?new THREE.Color(0x0b0d12):null;
+           ren.clear();ren.render(cena,cam);if(jogo){ren.clearDepth();rig.raiz.position.copy(cam.position);rig.raiz.quaternion.copy(cam.quaternion);ren.render(cenaB,cam)}requestAnimationFrame(loop)}
+          if(!Object.keys(dados.mapa).length)exemplo();
           paleta();redesenhar();requestAnimationFrame(loop);
           </script></body></html>
           EOF
@@ -223,22 +267,38 @@ jobs:
           function criarBracos(){const raiz=new THREE.Group(),ossos={};
            raiz.add(new THREE.HemisphereLight(0xffffff,0x554433,1.1));
            function osso(nome,pai,x,y,z,w,h,len,mat){const o=new THREE.Group();o.position.set(x,y,z);pai.add(o);ossos[nome]=o;o.userData.nome=nome;
-            const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,len),mat);m.position.z=-len/2;m.userData.osso=nome;o.add(m);return o}
+            const m=new THREE.Mesh(new THREE.CapsuleGeometry(w/2,Math.max(.005,len-w/2),4,10),mat);m.rotation.x=Math.PI/2;m.scale.z=h/w;m.position.z=-len/2;m.userData.osso=nome;o.add(m);return o}
            [['D',1],['E',-1]].forEach(([l,s])=>{
             const b=osso(l+' Braço',raiz,s*.3,-.32,-.05,.13,.13,.34,mR);
             const a=osso(l+' Antebraço',b,0,0,-.34,.1,.1,.3,mP);
             const m=osso(l+' Mão',a,0,0,-.3,.13,.05,.13,mP);
             DEDOS.forEach((d,i)=>{let pai=m,x=i?s*(-.048+(i-1)*.032):-s*.08,z=i?-.13:-.04;
              for(let n=1;n<=3;n++){const len=(i?.045:.038)-n*.004;pai=osso(l+' '+d+' '+n,pai,x,0,z,.027,.03,len,mP);if(!i&&n===1)pai.rotation.y=s*.6;pai.userData.base=pai.rotation.y;x=0;z=-len}})})
-           return {raiz,ossos}}
+           const cx=(pai,c,w,h,d,x,y,z,rx)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.rotation.x=rx||0;pai.add(m);return m};
+           ['D','E'].forEach(l=>cx(ossos[l+' Antebraço'],0x26382a,.115,.115,.05,0,0,-.02));
+           const arma=new THREE.Group();arma.position.set(-.01,.015,-.1);ossos['D Mão'].add(arma);
+           cx(arma,0x34373c,.042,.048,.25,0,.045,-.07);cx(arma,0x55585e,.044,.012,.25,0,.07,-.07);cx(arma,0x222428,.038,.022,.19,0,.012,-.055);
+           cx(arma,0x5a3a22,.046,.11,.055,0,-.045,.025,.28);cx(arma,0x111111,.012,.012,.06,0,-.028,-.05);cx(arma,0x111111,.012,.035,.012,0,-.015,-.08);
+           cx(arma,0x111111,.02,.025,.02,0,.078,.055);cx(arma,0x111111,.008,.016,.012,0,.082,-.185);cx(arma,0x080808,.022,.022,.012,0,.048,-.197);
+           for(let i=0;i<5;i++)cx(arma,0x1b1d20,.047,.035,.005,0,.047,.02+i*.011);
+           const faca=new THREE.Group();faca.position.set(0,.02,-.09);ossos['E Mão'].add(faca);
+           cx(faca,0x2a1c12,.032,.032,.11,0,0,.02);cx(faca,0x888888,.075,.018,.018,0,0,-.04);cx(faca,0xd7dde2,.008,.045,.2,0,0,-.15);cx(faca,0xffffff,.01,.006,.2,0,-.022,-.15);
+           faca.visible=false;
+           return {raiz,ossos,arma,faca}}
           function pose(f){const r={};['D','E'].forEach(l=>{DEDOS.forEach((d,i)=>{if(i)for(let n=1;n<=3;n++)r[l+' '+d+' '+n]=[f,0,0]});r[l+' Braço']=[12,0,0];r[l+' Antebraço']=[8,0,0]});return r}
-          function padrao(){const soco=pose(-80);soco['D Braço']=[20,12,0];soco['D Antebraço']=[-5,5,0];const prep=pose(-80);prep['D Braço']=[-5,-10,0];prep['D Antebraço']=[35,0,0];
-           const sobe=pose(-30);sobe['D Braço']=[18,0,0];sobe['E Braço']=[6,0,0];const desce=pose(-30);desce['D Braço']=[6,0,0];desce['E Braço']=[18,0,0];
-           return {Parado:{dur:2,q:[{t:0,r:pose(-20)},{t:1,r:pose(-35)}]},Andar:{dur:.8,q:[{t:0,r:sobe},{t:.4,r:desce}]},Atacar:{dur:.5,q:[{t:0,r:pose(-80)},{t:.12,r:prep},{t:.25,r:soco}]}}}
-          function lerAnims(){try{const a=JSON.parse(localStorage.getItem('anim1'));if(a&&a.Parado&&a.Andar&&a.Atacar)return a}catch(e){}return padrao()}
+          function padrao(){
+           const base=pose(-55);base['D Braço']=[14,10,0];base['D Antebraço']=[6,3,0];base['E Braço']=[-25,0,0];base['D Indicador 1']=[-20,0,0];base['D Indicador 2']=[-30,0,0];
+           const m=(o)=>({...base,...o}),k=(t,o)=>({t,r:m(o)});
+           const faca=(b,a,mao)=>({'E Braço':b,'E Antebraço':a,'E Mão':mao,'D Braço':[2,18,0]});
+           return {Parado:{dur:2.6,q:[k(0,{}),k(1.3,{'D Braço':[15.5,10,0]})]},
+           Andar:{dur:.7,q:[k(0,{'D Braço':[13,12,2]}),k(.35,{'D Braço':[16,8,-2]})]},
+           Atirar:{dur:.22,q:[k(0,{}),k(.05,{'D Braço':[18,10,0],'D Mão':[16,0,0],'D Indicador 2':[-70,0,0]})]},
+           Recarregar:{dur:1.6,q:[k(0,{}),k(.3,{'D Braço':[18,22,25],'E Braço':[-12,-20,0]}),k(.7,{'D Braço':[18,22,25],'E Braço':[14,-34,0],'E Antebraço':[15,-12,0]}),k(1.1,{'D Braço':[20,18,10],'E Braço':[18,-30,0],'E Antebraço':[22,-10,0]}),k(1.35,{'D Mão':[14,0,0]})]},
+           Faca:{dur:.8,q:[k(0,faca([-20,0,0],[0,0,0],[0,0,0])),k(.18,faca([16,22,20],[20,18,0],[0,15,30])),k(.34,faca([14,-30,-10],[8,-26,0],[0,-20,-30])),k(.52,faca([8,-36,-15],[6,-28,0],[0,-20,-35]))]}}}
+          function lerAnims(){try{const a=JSON.parse(localStorage.getItem('anim2'));if(a&&a.Parado&&a.Andar&&a.Faca)return a}catch(e){}return padrao()}
           function amostra(a,t){const q=a.q;if(!q.length)return {};t%=a.dur;let i=q.length-1;while(i>0&&q[i].t>t)i--;
-           const A=q[i],B=q[(i+1)%q.length],fim=i+1<q.length?B.t:a.dur+q[0].t,k=fim>A.t?Math.max(0,Math.min(1,(t-A.t)/(fim-A.t))):0,r={};
-           Object.keys({...A.r,...B.r}).forEach(n=>{const x=A.r[n]||[0,0,0],y=B.r[n]||[0,0,0];r[n]=x.map((v,j)=>v+(y[j]-v)*k)});return r}
+           const A=q[i],B=q[(i+1)%q.length],fim=i+1<q.length?B.t:a.dur+q[0].t,k=fim>A.t?Math.max(0,Math.min(1,(t-A.t)/(fim-A.t))):0,r={};const e=k*k*(3-2*k);
+           Object.keys({...A.r,...B.r}).forEach(n=>{const x=A.r[n]||[0,0,0],y=B.r[n]||[0,0,0];r[n]=x.map((v,j)=>v+(y[j]-v)*e)});return r}
           function aplicar(rig,r){for(const n in rig.ossos){const o=rig.ossos[n],v=(r[n]||[0,0,0]).map(g=>g*Math.PI/180);o.rotation.set(v[0],(o.userData.base||0)+v[1],v[2])}}
           EOF
           cat > app/src/main/assets/anim.html <<'EOF'
@@ -248,7 +308,7 @@ jobs:
           #painel{position:fixed;right:0;top:0;bottom:0;width:42%;overflow:auto;background:#1a2231;padding:6px}
           input[type=range]{width:75%;vertical-align:middle}.on{background:#f2b62c;color:#141b26}textarea{width:95%;height:70px}</style></head><body>
           <div id="painel">
-          <button onclick="location.href='index.html'">← Mapa</button> <select id="anim"><option>Parado</option><option>Andar</option><option>Atacar</option></select>
+          <button onclick="location.href='index.html'">← Mapa</button> <select id="anim"><option>Parado</option><option>Andar</option><option>Atirar</option><option>Recarregar</option><option>Faca</option></select>
           <p>1. Escolha o tempo. 2. Toque numa junta amarela ou escolha o osso. 3. Mova os controles: o quadro é salvo sozinho. 4. Toque em ▶.</p>
           <div>Tempo <input id="tempo" type="range" min="0" step="0.01"> <span id="vt"></span></div><div id="quadros"></div>
           <button id="tocar">▶ Tocar</button><button id="apagar">Apagar quadro</button><br>
@@ -267,9 +327,9 @@ jobs:
           for(const n in rig.ossos){const j=new THREE.Mesh(bola,mj);j.userData.osso=n;rig.ossos[n].add(j);juntas.push(j);$('osso').add(new Option(n.replace(/^D /,'Direita: ').replace(/^E /,'Esquerda: '),n))}
           let anims=lerAnims(),t=0,tocando=false,vista=0;
           const A=()=>anims[$('anim').value],osso=()=>$('osso').value;
-          const gravar=()=>{try{localStorage.setItem('anim1',JSON.stringify(anims))}catch(e){}$('txt').value=JSON.stringify(anims)};
+          const gravar=()=>{try{localStorage.setItem('anim2',JSON.stringify(anims))}catch(e){}$('txt').value=JSON.stringify(anims)};
           function quadro(){let q=A().q.find(q=>Math.abs(q.t-t)<.03);if(!q){q={t:+t.toFixed(2),r:amostra(A(),t)};A().q.push(q);A().q.sort((a,b)=>a.t-b.t)}return q}
-          function ver(){const r=amostra(A(),t);aplicar(rig,r);$('tempo').max=A().dur-.01;$('tempo').value=t;$('vt').textContent=t.toFixed(2)+'s';
+          function ver(){const r=amostra(A(),t);aplicar(rig,r);rig.faca.visible=$('anim').value==='Faca';$('tempo').max=A().dur-.01;$('tempo').value=t;$('vt').textContent=t.toFixed(2)+'s';
            const v=r[osso()]||[0,0,0];['x','y','z'].forEach((e,i)=>$(e).value=v[i]);juntas.forEach(j=>j.material=j.userData.osso===osso()?ms:mj)}
           function lista(){$('quadros').innerHTML='Quadros: ';A().q.forEach(q=>{const b=document.createElement('button');b.textContent=q.t+'s';b.onclick=()=>{tocando=false;t=q.t;ver()};$('quadros').appendChild(b)})}
           function mudar(f){tocando=false;f(quadro().r);gravar();lista();ver()}
@@ -282,7 +342,7 @@ jobs:
           $('tocar').onclick=()=>{tocando=!tocando;$('tocar').textContent=tocando?'■ Parar':'▶ Tocar'};
           $('apagar').onclick=()=>{if(A().q.length>1){A().q=A().q.filter(q=>Math.abs(q.t-t)>=.03);gravar();lista();ver()}};
           $('reset').onclick=()=>{anims[$('anim').value]=padrao()[$('anim').value];t=0;gravar();lista();ver()};
-          $('importar').onclick=()=>{try{const a=JSON.parse($('txt').value);if(!['Parado','Andar','Atacar'].every(n=>a[n]&&Array.isArray(a[n].q)))throw 0;anims=a;t=0;gravar();lista();ver()}catch(e){$('txt').value='Texto inválido'}};
+          $('importar').onclick=()=>{try{const a=JSON.parse($('txt').value);if(!['Parado','Andar','Atirar','Recarregar','Faca'].every(n=>a[n]&&Array.isArray(a[n].q)))throw 0;anims=a;t=0;gravar();lista();ver()}catch(e){$('txt').value='Texto inválido'}};
           $('vista').onclick=()=>{vista=(vista+1)%3;$('vista').textContent='Vista: '+['olhos','lado','cima'][vista]};
           const raio=new THREE.Raycaster();
           ren.domElement.onclick=e=>{const w=ren.domElement.clientWidth,h=ren.domElement.clientHeight;raio.setFromCamera(new THREE.Vector2(e.clientX/w*2-1,1-e.clientY/h*2),cam);
