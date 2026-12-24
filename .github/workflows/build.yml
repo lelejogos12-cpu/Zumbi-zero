@@ -238,7 +238,7 @@ jobs:
            if(a){a.t+=dt;nome=a.nome;ta=Math.min(a.t,j.anims[nome].dur-.001);
             if(nome==='Faca'&&!a.hit&&a.t>.27){a.hit=true;const z=alvoFrente(1.4,.7);if(z)ferir(z,9)}
             if(a.t>=a.dur){if(nome==='Recarregar'){const w=j.arma,q=Math.min(w.pente-w.n,w.res);w.n+=q;w.res-=q}j.acao=null}}
-           aplicar(rig,amostra(j.anims[nome],ta));rig.faca.visible=nome==='Faca';
+           aplicar(rig,amostra(j.anims[nome],ta));rig.faca.visible=nome==='Faca';efeitos(rig,nome,ta,!j.arma.n);
            if(!j.zumbis.length&&!j.falta){j.espera-=dt;if(j.espera<=0){j.round++;j.falta=4+j.round*2;j.espera=5}}
            const d=caminho();j.sp-=dt;
            if(j.falta&&j.sp<=0&&j.zumbis.length<12){const ok=j.spawns.filter(p=>d[idx(p.x,p.z).join(',')]>2);if(ok.length){const z=zumbi();z.position.copy(ok[Math.random()*ok.length|0]);z.userData.hp=6+j.round*3;cena.add(z);j.zumbis.push(z);j.falta--;j.sp=1.5}}
@@ -256,7 +256,8 @@ jobs:
            if(jogo){passo(dt);const b=Math.hypot(eixo.x,eixo.y)*Math.sin(jogo.t*9)*.02;cam.position.set(jogo.pos.x,1.1+b,jogo.pos.z);cam.rotation.set(jogo.pitch,jogo.yaw,0,'YXZ')}
            else{cam.position.set(alvo.x,dist*1.2,alvo.z+dist*.15);cam.lookAt(alvo.x,0,alvo.z)}
            cena.background=jogo?new THREE.Color(0x0b0d12):null;
-           ren.clear();ren.render(cena,cam);if(jogo){ren.clearDepth();rig.raiz.position.copy(cam.position);rig.raiz.quaternion.copy(cam.quaternion);ren.render(cenaB,cam)}requestAnimationFrame(loop)}
+           ren.clear();ren.render(cena,cam);if(jogo){ren.clearDepth();jogo.sx=(jogo.sx||0)*.85+(jogo.yaw-(jogo.ya||0))*.15;jogo.sy=(jogo.sy||0)*.85+(jogo.pitch-(jogo.pa||0))*.15;jogo.ya=jogo.yaw;jogo.pa=jogo.pitch;
+           rig.raiz.position.copy(cam.position);rig.raiz.quaternion.copy(cam.quaternion);rig.raiz.rotateY(-jogo.sx*.8);rig.raiz.rotateX(-jogo.sy*.8);ren.render(cenaB,cam)}requestAnimationFrame(loop)}
           if(!Object.keys(dados.mapa).length)exemplo();
           paleta();redesenhar();requestAnimationFrame(loop);
           </script></body></html>
@@ -277,28 +278,65 @@ jobs:
            const cx=(pai,c,w,h,d,x,y,z,rx)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.rotation.x=rx||0;pai.add(m);return m};
            ['D','E'].forEach(l=>cx(ossos[l+' Antebraço'],0x26382a,.115,.115,.05,0,0,-.02));
            const arma=new THREE.Group();arma.position.set(-.01,.015,-.1);ossos['D Mão'].add(arma);
-           cx(arma,0x34373c,.042,.048,.25,0,.045,-.07);cx(arma,0x55585e,.044,.012,.25,0,.07,-.07);cx(arma,0x222428,.038,.022,.19,0,.012,-.055);
-           cx(arma,0x5a3a22,.046,.11,.055,0,-.045,.025,.28);cx(arma,0x111111,.012,.012,.06,0,-.028,-.05);cx(arma,0x111111,.012,.035,.012,0,-.015,-.08);
-           cx(arma,0x111111,.02,.025,.02,0,.078,.055);cx(arma,0x111111,.008,.016,.012,0,.082,-.185);cx(arma,0x080808,.022,.022,.012,0,.048,-.197);
-           for(let i=0;i<5;i++)cx(arma,0x1b1d20,.047,.035,.005,0,.047,.02+i*.011);
+           const fer=new THREE.Group();arma.add(fer);
+           cx(fer,0x3b3f45,.042,.042,.25,0,.048,-.07);cx(fer,0x6a6f77,.026,.012,.25,0,.073,-.07);cx(fer,0x111111,.008,.016,.012,0,.084,-.188);cx(fer,0x111111,.024,.016,.016,0,.083,.045);
+           for(let i=0;i<7;i++)cx(fer,0x17191c,.045,.034,.004,0,.047,.012+i*.008);cx(fer,0x0a0a0a,.004,.02,.05,.021,.056,-.055);
+           cx(arma,0xb9bec5,.018,.018,.23,0,.048,-.075);cx(arma,0x050505,.012,.012,.006,0,.048,-.197);
+           cx(arma,0x26282d,.038,.022,.2,0,.015,-.055);cx(arma,0x2b2e33,.038,.11,.05,0,-.04,.022,.28);
+           [-1,1].forEach(v=>{cx(arma,0x6b4226,.006,.085,.042,v*.022,-.043,.023,.28);cx(arma,0xc9b27a,.008,.008,.008,v*.024,-.015,.015);cx(arma,0xc9b27a,.008,.008,.008,v*.024,-.07,.031)});
+           cx(arma,0x151515,.012,.008,.065,0,-.032,-.052);cx(arma,0x151515,.012,.034,.008,0,-.016,-.083);cx(arma,0x999999,.008,.028,.008,0,-.012,-.042,-.3);
+           cx(arma,0x111111,.012,.028,.016,0,.062,.066,-.6);cx(arma,0x1a1a1a,.008,.01,.035,-.023,.022,-.015);
+           function pente(){const p=new THREE.Group();arma.add(p);cx(p,0x55595f,.026,.12,.034,0,0,0,.28);cx(p,0x111111,.032,.014,.046,0,-.064,-.018,.28);cx(p,0xd9a441,.014,.014,.03,0,.064,.016,.28);return p}
+           const velho=pente(),novo=pente();
+           const clarao=new THREE.Group();clarao.position.set(0,.048,-.25);arma.add(clarao);
+           [0,.8,1.6,2.4].forEach(a=>{const m=cx(clarao,0xffc43a,.11,.014,.01,0,0,0);m.rotation.z=a;m.material=new THREE.MeshBasicMaterial({color:0xffc43a})});cx(clarao,0xfff3b0,.028,.028,.06,0,0,-.02);
+           const capsula=new THREE.Group();arma.add(capsula);cx(capsula,0xd9a441,.01,.01,.03,0,0,0);
            const faca=new THREE.Group();faca.position.set(0,.02,-.09);ossos['E Mão'].add(faca);
            cx(faca,0x2a1c12,.032,.032,.11,0,0,.02);cx(faca,0x888888,.075,.018,.018,0,0,-.04);cx(faca,0xd7dde2,.008,.045,.2,0,0,-.15);cx(faca,0xffffff,.01,.006,.2,0,-.022,-.15);
            faca.visible=false;
-           return {raiz,ossos,arma,faca}}
+           return {raiz,ossos,arma,faca,fer,velho,novo,clarao,capsula}}
+          // pente, ferrolho, clarao e mao esquerda na recarga
+          function efeitos(rig,nome,t,vazia){const R=nome==='Recarregar',A=nome==='Atirar',o=rig.ossos,sv=(a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
+           o['E Braço'].position.set(-.3,-.32,-.05);
+           rig.fer.position.z=A?.06*Math.max(0,1-Math.abs(t-.045)/.045):R?.06*(1-sv(2.04,2.09)):vazia?.06:0;
+           rig.clarao.visible=A&&t<.05;rig.clarao.rotation.z=t*90;
+           rig.capsula.visible=A&&t>.02&&t<.2;rig.capsula.position.set(.03+t*1.3,.06+t*.9-t*t*5,-.03+t*.3);rig.capsula.rotation.set(t*30,t*22,0);
+           const q=R?Math.max(0,t-.38):0;
+           rig.velho.visible=!R||t<1;rig.velho.position.set(-q*.12,-.04-(R?.035*sv(.3,.38):0)-q*q*3.2,.022+q*.05);rig.velho.rotation.set(q*3,0,q*4);
+           rig.novo.visible=R&&t>.8&&t<1.66;
+           const a=sv(.85,1.3),b=sv(1.45,1.65);rig.novo.position.set(-.16*(1-a),-.42+.28*a+.1*b,.09-.028*a-.04*b);rig.novo.rotation.set(0,0,-.8*(1-a));
+           if(R&&t>=1.66){rig.velho.visible=true;rig.velho.position.set(0,-.04-.035*(1-sv(1.68,1.76)),.022);rig.velho.rotation.set(0,0,0)}
+           if(!R)return;
+           const peso=sv(.3,.7)*(1-sv(2.14,2.36));if(!peso)return;
+           rig.raiz.updateMatrixWorld(true);
+           const local=(x,y,z)=>rig.raiz.worldToLocal(rig.arma.localToWorld(new THREE.Vector3(x,y,z)));
+           const alvo=local(rig.novo.position.x,rig.novo.position.y-.07,rig.novo.position.z+.03);
+           if(t>=1.66)alvo.copy(local(0,-.13-.09*(1-sv(1.68,1.76))*sv(1.66,1.7),.04));
+           if(t>1.82)alvo.lerp(local(-.04,.06,.04+.06*sv(1.96,2.04)),sv(1.82,1.96));
+           ik(o['E Braço'],o['E Antebraço'],alvo,peso);o['E Mão'].rotation.set(.3*peso,-.5*peso,-.9*peso)}
+          function ik(b,a,alvo,peso){const L1=.34,L2=.3,d=alvo.clone().sub(b.position),n=d.length(),dir=d.normalize(),m=Math.max(.08,Math.min(.62,n));
+           if(n>m)b.position.addScaledVector(dir,(n-m)*peso);
+           const ang=v=>Math.acos(Math.max(-1,Math.min(1,v)));
+           const qb=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,-1),dir).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-ang((L1*L1+m*m-L2*L2)/(2*L1*m))));
+           b.quaternion.slerp(qb,peso);
+           a.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI-ang((L1*L1+L2*L2-m*m)/(2*L1*L2))),peso)}
           function pose(f){const r={};['D','E'].forEach(l=>{DEDOS.forEach((d,i)=>{if(i)for(let n=1;n<=3;n++)r[l+' '+d+' '+n]=[f,0,0]});r[l+' Braço']=[12,0,0];r[l+' Antebraço']=[8,0,0]});return r}
           function padrao(){
-           const base=pose(-55);base['D Braço']=[14,10,0];base['D Antebraço']=[6,3,0];base['E Braço']=[-25,0,0];base['D Indicador 1']=[-20,0,0];base['D Indicador 2']=[-30,0,0];
-           const m=(o)=>({...base,...o}),k=(t,o)=>({t,r:m(o)});
-           const faca=(b,a,mao)=>({'E Braço':b,'E Antebraço':a,'E Mão':mao,'D Braço':[2,18,0]});
-           return {Parado:{dur:2.6,q:[k(0,{}),k(1.3,{'D Braço':[15.5,10,0]})]},
-           Andar:{dur:.7,q:[k(0,{'D Braço':[13,12,2]}),k(.35,{'D Braço':[16,8,-2]})]},
-           Atirar:{dur:.22,q:[k(0,{}),k(.05,{'D Braço':[18,10,0],'D Mão':[16,0,0],'D Indicador 2':[-70,0,0]})]},
-           Recarregar:{dur:1.6,q:[k(0,{}),k(.3,{'D Braço':[18,22,25],'E Braço':[-12,-20,0]}),k(.7,{'D Braço':[18,22,25],'E Braço':[14,-34,0],'E Antebraço':[15,-12,0]}),k(1.1,{'D Braço':[20,18,10],'E Braço':[18,-30,0],'E Antebraço':[22,-10,0]}),k(1.35,{'D Mão':[14,0,0]})]},
-           Faca:{dur:.8,q:[k(0,faca([-20,0,0],[0,0,0],[0,0,0])),k(.18,faca([16,22,20],[20,18,0],[0,15,30])),k(.34,faca([14,-30,-10],[8,-26,0],[0,-20,-30])),k(.52,faca([8,-36,-15],[6,-28,0],[0,-20,-35]))]}}}
-          function lerAnims(){try{const a=JSON.parse(localStorage.getItem('anim2'));if(a&&a.Parado&&a.Andar&&a.Faca)return a}catch(e){}return padrao()}
-          function amostra(a,t){const q=a.q;if(!q.length)return {};t%=a.dur;let i=q.length-1;while(i>0&&q[i].t>t)i--;
-           const A=q[i],B=q[(i+1)%q.length],fim=i+1<q.length?B.t:a.dur+q[0].t,k=fim>A.t?Math.max(0,Math.min(1,(t-A.t)/(fim-A.t))):0,r={};const e=k*k*(3-2*k);
-           Object.keys({...A.r,...B.r}).forEach(n=>{const x=A.r[n]||[0,0,0],y=B.r[n]||[0,0,0];r[n]=x.map((v,j)=>v+(y[j]-v)*e)});return r}
+           const base=pose(-55);base['D Braço']=[14,10,0];base['D Antebraço']=[6,3,0];base['E Braço']=[-28,0,0];base['D Indicador 1']=[-18,0,0];base['D Indicador 2']=[-30,0,0];
+           const k=(t,o)=>({t,r:{...base,...o}});
+           const f=(b,a,m,d)=>({'E Braço':b,'E Antebraço':a,'E Mão':m,'D Braço':d||[4,18,0]});
+           const g=(x,y,z,m)=>({'D Braço':[x,y,z],'D Mão':[m||0,0,0]});
+           return {
+           Parado:{dur:3.2,q:[k(0,{}),k(.8,g(14.8,10.4,.6)),k(1.6,g(15.6,10,0,1)),k(2.4,g(14.6,9.6,-.6))]},
+           Andar:{dur:.8,q:[k(0,g(12,12,3)),k(.2,g(15.5,10,0,1)),k(.4,g(12,8,-3)),k(.6,g(15.5,10,0,1))]},
+           Atirar:{dur:.22,q:[k(0,{}),k(.035,{...g(20,9,-3,22),'D Antebraço':[14,3,0],'D Indicador 2':[-75,0,0]}),k(.09,{...g(17,10,1,8),'D Indicador 2':[-55,0,0]}),k(.16,g(13,10,0,-3))]},
+           Recarregar:{dur:2.4,q:[k(0,{}),k(.15,g(17,16,12,4)),k(.32,g(19,23,38,8)),k(.45,g(16,23,34,-6)),k(.9,g(18,22,32,2)),k(1.4,g(19,22,30,2)),k(1.68,g(18,22,30)),k(1.76,g(23,21,28,10)),k(1.9,g(18,18,6)),k(2.04,g(19,14,-8,-6)),k(2.12,g(15,12,-3,8)),k(2.28,g(14,10,0))]},
+           Faca:{dur:.9,q:[k(0,f([-28,0,0],[0,0,0],[0,0,0],[14,10,0])),k(.12,f([6,14,10],[18,12,0],[0,10,25])),k(.22,f([20,26,30],[34,22,0],[5,20,55])),k(.31,f([16,-4,5],[6,-4,0],[0,0,0])),k(.39,f([10,-34,-25],[2,-30,0],[-5,-25,-55])),k(.52,f([3,-40,-30],[10,-34,0],[-10,-30,-65])),k(.72,f([-12,-18,-10],[8,-12,0],[0,-10,-20]))]}}}
+          function lerAnims(){try{const a=JSON.parse(localStorage.getItem('anim3'));if(a&&a.Parado&&a.Andar&&a.Faca)return a}catch(e){}return padrao()}
+          function amostra(a,t){const q=a.q,n=q.length;if(!n)return {};t%=a.dur;let i=n-1;while(i>0&&q[i].t>t)i--;
+           const P=j=>q[(j+n)%n].r,fim=i+1<n?q[i+1].t:a.dur+q[0].t,u=fim>q[i].t?Math.max(0,Math.min(1,(t-q[i].t)/(fim-q[i].t))):0,r={},z=[0,0,0];
+           Object.keys({...P(i),...P(i+1)}).forEach(k=>{const a0=P(i-1)[k]||z,a1=P(i)[k]||z,a2=P(i+1)[k]||z,a3=P(i+2)[k]||z;
+            r[k]=a1.map((v,j)=>{const m1=(a2[j]-a0[j])/4,m2=(a3[j]-v)/4,u2=u*u,u3=u2*u;return (2*u3-3*u2+1)*v+(u3-2*u2+u)*m1+(3*u2-2*u3)*a2[j]+(u3-u2)*m2})});return r}
           function aplicar(rig,r){for(const n in rig.ossos){const o=rig.ossos[n],v=(r[n]||[0,0,0]).map(g=>g*Math.PI/180);o.rotation.set(v[0],(o.userData.base||0)+v[1],v[2])}}
           EOF
           cat > app/src/main/assets/anim.html <<'EOF'
@@ -327,9 +365,9 @@ jobs:
           for(const n in rig.ossos){const j=new THREE.Mesh(bola,mj);j.userData.osso=n;rig.ossos[n].add(j);juntas.push(j);$('osso').add(new Option(n.replace(/^D /,'Direita: ').replace(/^E /,'Esquerda: '),n))}
           let anims=lerAnims(),t=0,tocando=false,vista=0;
           const A=()=>anims[$('anim').value],osso=()=>$('osso').value;
-          const gravar=()=>{try{localStorage.setItem('anim2',JSON.stringify(anims))}catch(e){}$('txt').value=JSON.stringify(anims)};
+          const gravar=()=>{try{localStorage.setItem('anim3',JSON.stringify(anims))}catch(e){}$('txt').value=JSON.stringify(anims)};
           function quadro(){let q=A().q.find(q=>Math.abs(q.t-t)<.03);if(!q){q={t:+t.toFixed(2),r:amostra(A(),t)};A().q.push(q);A().q.sort((a,b)=>a.t-b.t)}return q}
-          function ver(){const r=amostra(A(),t);aplicar(rig,r);rig.faca.visible=$('anim').value==='Faca';$('tempo').max=A().dur-.01;$('tempo').value=t;$('vt').textContent=t.toFixed(2)+'s';
+          function ver(){const r=amostra(A(),t);aplicar(rig,r);rig.faca.visible=$('anim').value==='Faca';efeitos(rig,$('anim').value,t,false);$('tempo').max=A().dur-.01;$('tempo').value=t;$('vt').textContent=t.toFixed(2)+'s';
            const v=r[osso()]||[0,0,0];['x','y','z'].forEach((e,i)=>$(e).value=v[i]);juntas.forEach(j=>j.material=j.userData.osso===osso()?ms:mj)}
           function lista(){$('quadros').innerHTML='Quadros: ';A().q.forEach(q=>{const b=document.createElement('button');b.textContent=q.t+'s';b.onclick=()=>{tocando=false;t=q.t;ver()};$('quadros').appendChild(b)})}
           function mudar(f){tocando=false;f(quadro().r);gravar();lista();ver()}
