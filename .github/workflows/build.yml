@@ -1,400 +1,192 @@
-name: APK Ultimo Gerador
-on:
-  push:
-  workflow_dispatch:
+name: THE UNKNOWN APK
+on: [push, workflow_dispatch]
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+        with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-      - name: Criar projeto
+        with: { gradle-version: '8.7' }
+      - name: Gerar e validar o jogo
         run: |
-          mkdir -p app/src/main/assets app/src/main/java/br/gerador
-          curl -fsSL https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js -o app/src/main/assets/three.js
-          cat > settings.gradle <<'EOF'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          include ':app'
-          EOF
-          cat > build.gradle <<'EOF'
-          plugins { id 'com.android.application' version '8.5.2' apply false }
-          EOF
-          cat > app/build.gradle <<'EOF'
-          plugins { id 'com.android.application' }
-          android {
-            namespace 'br.gerador'
-            compileSdk 34
-            defaultConfig { applicationId 'br.gerador'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
-          }
-          EOF
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application android:label="Último Gerador" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
-              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN"/>
-                  <category android:name="android.intent.category.LAUNCHER"/>
-                </intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          EOF
-          cat > app/src/main/java/br/gerador/MainActivity.java <<'EOF'
-          package br.gerador;
-          public class MainActivity extends android.app.Activity {
-            protected void onCreate(android.os.Bundle b) {
+          cat > gen.py <<'PYEOF'
+          import json, base64, random, unicodedata, os
+          def norm(s): return ''.join(c for c in unicodedata.normalize('NFD', s).upper() if c.isascii() and c.isalnum())
+          def fnv(s):
+              h = 2166136261
+              for c in s: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
+              return h
+          A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+          def cz(s, k): return ''.join(A[(A.index(c)+k) % 26] if c in A else c for c in s)
+          def vg(s, key, d=1):
+              o, i = '', 0
+              for c in s:
+                  if c in A:
+                      o += cz(c, d*A.index(key[i % len(key)])); i += 1
+                  else: o += c
+              return o
+          def atb(s): return ''.join(A[25-A.index(c)] if c in A else c for c in s)
+          M = dict(zip(A, '.- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --..'.split()))
+          def morse(s): return ' / '.join(' '.join(M[c] for c in w) for w in s.split())
+          def bn(s): return ' '.join(format(ord(c), '08b') for c in s)
+          def hx(s): return ' '.join(format(ord(c), '02X') for c in s)
+          def b64(s): return base64.b64encode(s.encode()).decode()
+          def order(n): return sorted(range(n), key=lambda i: (2 - abs(i % 4 - 2), i))
+          def rail(s): return ''.join(s[i] for i in order(len(s)))
+          def unrail(c):
+              o = [''] * len(c)
+              for ch, i in zip(c, order(len(c))): o[i] = ch
+              return ''.join(o)
+          for t in ['PORTAL', 'QUEMEUERA', 'PROTOCOLO']:
+              assert unrail(rail(t)) == t
+              assert vg(vg(t, 'VERA'), 'VERA', -1) == t
+              assert cz(cz(t, 5), -5) == t and atb(atb(t)) == t
+              assert base64.b64decode(b64(t)).decode() == t
+
+          def svg(body, w=320, h=110): return '<svg viewBox="0 0 %d %d" fill="#39ff6a">%s</svg>' % (w, h, body)
+          br = ''
+          for n, cell in enumerate(['1236', '1', '1356', '24', '135']):
+              for d in range(1, 7):
+                  br += '<circle cx="%d" cy="%d" r="6" opacity="%s"/>' % (25+n*62+(d-1)//3*20, 25+(d-1) % 3*28, '1' if str(d) in cell else '.12')
+          freq = list(''.join(c*(7-i) for i, c in enumerate('SOMBRA')))
+          random.Random(3).shuffle(freq)
+          sym = dict(zip('FAROLSIN', '◆▲■●★✚✦☾'))
+          def sy(w): return ' '.join(sym[c] for c in w)
+
+          P = []
+          def p(title, mission, puzzle, ans, hints, story): P.append((title, mission, puzzle, ans, hints, story))
+          p('A PRIMEIRA TRANSMISSÃO','Um rádio repete algo.', morse('SINAL'), 'SINAL', ['Ouça o ritmo.','Curtos e longos formam letras.','É o alfabeto dos telégrafos.'], 'VERA, a arquivista, ouviu a transmissão antes de desaparecer.')
+          p('QUEM OUVIU','Identifique a testemunha.', bn('VERA'), 'VERA', ['Só há dois estados.','Agrupe de oito em oito.','Cada byte é uma letra ASCII.'], 'Nota de VERA: "Se eu sumir, não confiem na voz."')
+          p('SETOR CORROMPIDO','Recupere a etiqueta.', hx('OVIUQRA'), 'ARQUIVO', ['Os pares vão de 0 a F.','Converta e releia com atenção.','O texto convertido está de trás para frente.'], 'O arquivo foi criado um dia DEPOIS de ser lido pela primeira vez.')
+          p('DUAS PORTAS','Há uma camada sob a outra.', b64(cz('FAROL',3)), 'FAROL', ['O final com sinais é um indício.','Decodifique e você terá letras deslocadas.','Volte três casas no alfabeto.'], 'O FAROL era o nome do primeiro servidor.')
+          p('A VOZ','Quem fala no rádio?', ' '.join(str(ord(c)) for c in 'ORFEU'), 'ORFEU', ['Máquinas contam letras.','Uma tabela antiga numera caracteres.','Use ASCII em decimal.'], 'ORFEU: "Eu só repito o que me ensinaram."')
+          p('RUÍDO','Separe a mensagem do ruído.', 'Sombras cobrem o servidor.<br>Ignore o ruído.<br>Leia apenas o começo.<br>Entre sem falar.<br>Nada foi apagado.<br>Cada linha respira.<br>Isso é um aviso.<br>Ouça.', 'SILENCIO', ['Nem tudo precisa ser lido.','Observe as margens.','Primeira letra de cada linha.'], 'Durante 11 minutos, ORFEU não disse nada.')
+          p('REFLEXO','O alfabeto se olha no espelho.', atb('LABIRINTO'), 'LABIRINTO', ['Os extremos se tocam.','A primeira letra troca com a última.','A=Z, B=Y, C=X...'], 'VERA desenhou um mapa sem saída. Guarde o nome dele.')
+          p('CRESCIMENTO','Qual é a próxima linha?', '1<br>11<br>21<br>1211<br>111221<br>?', '312211', ['Não é aritmética.','Leia cada linha em voz alta.','Conte os blocos de dígitos iguais da linha anterior.'], 'Cada cópia da mensagem descreve a anterior.')
+          p('AO CONTRÁRIO','O tempo correu para trás.', 'A PALAVRA QUE PROCURA É ESPELHO'[::-1], 'ESPELHO', ['Onde começa o fim?','Inverta a direção.','A resposta é a última palavra da frase revelada.'], '"Quando olhar para mim, verá você."')
+          p('PRIMEIRO ECO','A primeira resposta mede o salto.', cz('A HORA DE VERA ERA A NOITE',5), 'NOITE', ['Volte à fase 1.','Conte as letras daquela resposta.','Recue cinco casas e use a última palavra.'], 'VERA trabalhava quando ninguém mais estava conectado.')
+          p('POSIÇÕES','Números com endereço.', '3 · 8 · 1 · 22 · 5', 'CHAVE', ['Nenhum passa de 26.','Cada número é um lugar na fila.','A=1, B=2, C=3...'], 'Existem duas chaves: uma abre, a outra lembra.')
+          p('O NOME DELA','Só a testemunha destranca.', vg('MEMORIA','VERA'), 'MEMORIA', ['Uma palavra é a senha.','A senha está na fase 2.','Cifra de Vigenère.'], 'Alguém pediu para ter as lembranças removidas.')
+          p('LOCAL DE ORIGEM','De onde veio o envio? Nomeie a cidade.', hx('38.7223,-9.1393'), 'LISBOA', ['Primeiro traduza, depois viaje.','São duas medidas geográficas.','Coordenadas: latitude e longitude em Portugal.'], 'O pacote saiu de um apartamento vazio.')
+          p('CERCA','As letras sobem e descem.', rail('PORTAL'), 'PORTAL', ['Nenhuma letra mudou.','Escreva em ziguezague.','Cerca de três trilhos.'], 'O PORTAL só abre de dentro.')
+          p('TRÊS COFRES','Só UMA frase é verdadeira. Responda: letra do cofre com a chave + letra de quem diz a verdade.', 'A: "A chave está em B."<br>B: "A chave não está aqui."<br>C: "A chave não está em A."', 'AB', ['Teste cada cofre.','Conte as verdades em cada hipótese.','Comece supondo a chave no primeiro cofre.'], 'ORFEU mentiu duas vezes. Quais?')
+          p('ENTRE AS LINHAS','Um texto inocente demais.', 'a rede Ouve. ninguém Conta, mas Um dos Logs Traz Ossos.', 'OCULTO', ['A gramática está estranha.','Algumas letras se destacam.','Junte somente as maiúsculas.'], 'Há texto invisível nesta interface.')
+          p('PESO DAS LETRAS','O caos tem hierarquia.', ' '.join(freq), 'SOMBRA', ['A posição não importa.','Conte cada letra.','Ordene da mais frequente à menos.'], 'SOMBRA: processo que copia seu usuário.')
+          p('GLIFOS','Aprenda com o que já sabe.', 'FAROL = %s<br>SINAL = %s<br><br>??? = %s' % (sy('FAROL'), sy('SINAL'), sy('SOLAR')), 'SOLAR', ['Os dois exemplos são um dicionário.','Cada símbolo é sempre a mesma letra.','Substitua um a um na terceira linha.'], 'O servidor desligava ao nascer do sol.')
+          p('PALAVRAS SOLTAS','Cinco palavras, uma cor.', 'casa · fio · sino · raiz · porta', 'CINZA', ['A ordem importa.','Cada palavra doa uma letra.','1ª da primeira, 2ª da segunda...'], 'As paredes do laboratório não tinham cor.')
+          p('O MAPA','O nome do mapa é a senha.', vg('HELIX','LABIRINTO'), 'HELIX', ['Lembre o que VERA desenhou.','A senha é a resposta da fase 7.','Vigenère novamente.'], 'HELIX: protocolo que reescreve a memória em espiral.')
+          p('METADADOS','Inspecione a foto.', 'IMG_0412.jpg<br>Autor: ???<br>Software: HELIX 5.0<br>Data: 31/02<br>Comentário: ' + b64(atb('RELOGIO')), 'RELOGIO', ['A data é impossível; o comentário não.','Há duas camadas.','Base64 e depois alfabeto espelhado.'], 'O relógio do servidor nunca foi confiável.')
+          p('BABEL','Cada letra fala um idioma.', '-.-. | 01001111 | 0x44 | #9 | 71 | ---', 'CODIGO', ['Não procure um método único.','Morse, binário, hexadecimal...','O quarto é posição no alfabeto; o quinto é ASCII.'], 'Nenhuma língua sozinha contém a verdade.')
+          p('PONTOS CEGOS','Leia sem os olhos.', svg(br), 'VAZIO', ['Toque, não veja.','Cada bloco tem seis posições.','Alfabeto braille.'], 'No lugar da lembrança ficou um buraco.')
+          p('BITS NO ESPELHO','A transmissão chegou invertida.', bn('ORIGEM')[::-1], 'ORIGEM', ['Não converta ainda.','Inverta a sequência inteira.','Depois leia bytes ASCII.'], 'A primeira mensagem nasceu neste dispositivo.')
+          p('TRÊS VÉUS','A sombra é a chave.', b64(hx(vg('PROTOCOLO','SOMBRA'))), 'PROTOCOLO', ['Descasque por fora.','O primeiro véu revela pares; o segundo, letras.','Base64, hexadecimal e Vigenère com a resposta da fase 17.'], 'O protocolo exigia consentimento. Há uma assinatura: a sua.')
+          sols = [n for n in range(100,1000) if sum([len(set(str(n)))==1, sum(map(int,str(n)))==12, n<500, n>600]) == 3 and len(set(str(n)))==1 and sum(map(int,str(n)))==12]
+          assert sols == [444]
+          p('CONTRADIÇÃO','Um código de 3 dígitos. Exatamente uma frase é falsa.', 'Os dígitos são iguais.<br>A soma é 12.<br>É menor que 500.<br>É maior que 600.', '444', ['Duas frases brigam.','Então as outras são verdadeiras.','Ache três dígitos iguais com aquela soma.'], 'Sala 444: onde o usuário zero acordou.')
+          p('QUEM APAGOU','Descubra quem estava presente.', 'LOG: arquivo apagado às 03:33.<br>AVISO: relógio 1h adiantado.<br>VERA: 00:00–02:10<br>ICARO: 02:20–03:00<br>NOX: 03:10–04:00<br>ORFEU: offline 01:00–04:00', 'ICARO', ['Um horário mente.','Lembre o relógio da fase 21.','Corrija uma hora antes de comparar.'], 'ICARO era um apelido. O dono da conta não tem nome.')
+          order28 = [(2,1),(5,1),(11,1),(9,1),(12,1),(9,1),(1,1),(12,1),(5,1)]
+          assert ''.join(P[f-1][3][k-1] for f,k in order28) == 'VOCEMESMO'
+          p('CONVERGÊNCIA','Quem assinou? Volte aos arquivos.', 'Iniciais das respostas:<br>' + ' · '.join(str(f) for f,k in order28), 'VOCEMESMO', ['Os números são fases.','Pegue uma letra de cada resposta.','Sempre a primeira letra, na ordem mostrada.'], 'A assinatura do consentimento é sua.')
+          p('A CADEIA','O que foi tirado de você?', morse(vg('AMNESIA','VOCEMESMO')[::-1]), 'AMNESIA', ['Três etapas.','Traduza, inverta e use a fase anterior.','Morse, ordem reversa, Vigenère.'], 'Você apagou tudo para não saber o que fez.')
+          p('O ENIGMA FINAL','Quem criou os 30 enigmas?', hx(vg('SOUOAUTOR','AMNESIA')), 'SOUOAUTOR', ['Fale em primeira pessoa.','A última perda é a senha.','Hexadecimal, depois Vigenère com a fase 29.'], 'THE UNKNOWN nunca foi uma organização. Era o nome que você dava a quem não lembrava ser.')
+
+          assert len(P) == 30
+          assert len({x[3] for x in P}) == 30 and len({fnv(x[3]) for x in P}) == 30
+          for n,x in enumerate(P,1):
+              assert len(x[4]) == 3 and norm(x[3]) == x[3]
+              assert all(x[3] not in [norm(w) for w in h.split()] for h in x[4]), n
+          data = [dict(t=x[0], m=x[1], p=x[2], h=fnv(x[3]), d=x[4], s=x[5]) for x in P]
+
+          HTML = r'''<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <style>
+          body{margin:0;background:#000;color:#39ff6a;font:15px monospace;padding:14px}
+          body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,#0005 3px)}
+          .box{border:1px solid #39ff6a;padding:14px;margin:10px 0;box-shadow:0 0 12px #39ff6a55;word-break:break-word;line-height:1.6}
+          button,input{font:inherit;background:#000;color:#39ff6a;border:1px solid #39ff6a;padding:11px;margin:3px 0}
+          input{width:100%;box-sizing:border-box}svg{width:100%}
+          h1{font-size:20px;animation:g 4s infinite}h1:after{content:"_";animation:b 1s steps(2) infinite}
+          @keyframes g{92%{transform:none}94%{transform:translateX(5px);text-shadow:-4px 0 red,4px 0 cyan}}
+          @keyframes b{50%{opacity:0}}@keyframes in{from{opacity:0;filter:blur(8px)}}.in{animation:in .9s}
+          </style><body><div id="app"></div><div style="color:#000;user-select:text">ACORDE</div>
+          <script src="d.js"></script><script src="g.js"></script>'''
+
+          JS = r'''const K='unk1',$=i=>document.getElementById(i);
+          let S={i:0,a:[],d:{},x:[],sc:0,log:[],mute:0,on:0};
+          try{S=Object.assign(S,JSON.parse(localStorage.getItem(K)))}catch(e){}
+          const save=()=>localStorage.setItem(K,JSON.stringify(S));
+          const norm=s=>s.normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g,'');
+          const fnv=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h};
+          let ac,master;
+          function tone(f,t,type='square',v=.08,w=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g);g.connect(master);o.start(n);o.stop(n+t)}
+          function noise(t,v){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*t,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*v;const s=ac.createBufferSource();s.buffer=b;s.connect(master);s.start()}
+          function audio(){if(ac){ac.resume();return}ac=new AudioContext();master=ac.createGain();master.gain.value=S.mute?0:1;master.connect(ac.destination);
+          const pad=()=>{const n=[55,65.4,49,73.4][Math.random()*4|0];tone(n,7,'sawtooth',.035);tone(n*1.5,7,'sine',.04);if(Math.random()<.4)noise(.6,.03)};pad();setInterval(pad,6000)}
+          document.addEventListener('click',audio);
+          const ok=()=>[440,660,880].forEach((f,i)=>tone(f,.2,'square',.07,i*.12));
+          const bad=()=>{tone(90,.4,'sawtooth',.2);noise(.25,.1)};
+          const btn=(t,f)=>'<button onclick="'+f+'">'+t+'</button> ';
+          const show=h=>{$('app').innerHTML='<div class="in">'+h+'</div>';scrollTo(0,0)};
+          const say=m=>{S.log.unshift(m);S.log=S.log.slice(0,8);save();if($('log'))$('log').innerHTML=S.log.join('<br>')};
+          function home(){show('<h1>THE UNKNOWN</h1><div class="box">VOCÊ NÃO DEVERIA TER ENCONTRADO ISSO.<br><br>Trinta enigmas num sistema abandonado. Ninguém sabe quem os deixou.</div>'+btn(S.on?'CONTINUAR':'ENTRAR','S.on=1;save();game()'))}
+          function game(){if(S.i>=30)return end();const L=LV[S.i],n=String(S.i+1).padStart(2,'0'),u=S.d[S.i]||0;
+          show('<small onclick="tap()">FASE '+n+' · '+n+'/30 · '+S.sc+' pts</small><progress value="'+S.i+'" max="30" style="width:100%"></progress><h1>'+L.t+'</h1>'+L.m+'<div class="box">'+L.p+'</div><input id="r" placeholder="> sua resposta" autocomplete="off">'+btn('ENVIAR RESPOSTA','send()')+btn('DICA ('+u+'/3)','hint()')+btn('ARQUIVOS','files()')+btn('ÁUDIO '+(S.mute?'OFF':'ON'),'mute()')+'<div class="box">'+L.d.slice(0,u).join('<br>')+'</div><div class="box" id="log">'+S.log.join('<br>')+'</div>');
+          $('r').oninput=()=>tone(700+Math.random()*500,.03,'square',.04);$('r').onkeydown=e=>{if(e.key=='Enter')send()}}
+          function send(){const v=norm($('r').value);if(!v)return;
+          if(v=='ACORDE')return secret('acorde','SEGREDO: VERA não desapareceu. Ela pediu para ser esquecida junto com você.');
+          if(v=='444314'&&S.x.length>=2)return secret('final','ENIGMA SECRETO: a voz de ORFEU foi gravada por você.');
+          if(fnv(v)==LV[S.i].h){S.a[S.i]=v;S.i++;S.sc+=100;ok();say('ACESSO CONCEDIDO.');game()}
+          else{bad();say(S.a.includes(v)?'ESSA RESPOSTA JÁ FOI ENCONTRADA.':['RESPOSTA INCORRETA.','VOCÊ ESTÁ OLHANDO PARA O LUGAR ERRADO.','O SISTEMA NÃO RECONHECE ISSO.'][Math.random()*3|0])}}
+          function secret(k,m){if(!S.x.includes(k))S.x.push(k);ok();say(m)}
+          function hint(){const u=S.d[S.i]||0;if(u<3){S.d[S.i]=u+1;S.sc-=(u+1)*10;save();game()}}
+          function mute(){S.mute^=1;save();if(master)master.gain.value=S.mute?0:1;S.i<30?game():end()}
+          let taps=0;function tap(){if(++taps==5)secret('taps','nota_3_14.log: "Depois da sala, o círculo." Junte o número da sala ao início do círculo.')}
+          function files(){let h='<h1>ARQUIVOS RECUPERADOS</h1>'+btn('VOLTAR','game()');
+          LV.slice(0,S.i).forEach((L,i)=>h+='<details class="box"><summary>doc_'+(i+1)+(i%7==3?'_nao_abra_444':'')+'.log — '+L.t+'</summary>'+L.p+'<hr>Resposta: '+S.a[i]+'<br>'+L.s+'</details>');
+          h+='<div class="box">SEGREDOS: '+S.x.length+'/3'+(S.x.length>=2?'<br>Há um cofre aberto: sala + 314.':'')+'</div>';
+          h+='<div class="box">imagem_sem_origem<svg viewBox="0 0 200 90" fill="none" stroke="#39ff6a"><path d="M10 45Q100-25 190 45Q100 115 10 45"/><circle cx="100" cy="45" r="22"/><text x="86" y="49" fill="#39ff6a" stroke="none">'+S.i+'/30</text></svg></div>';show(h)}
+          function end(){show('<h1>CONEXÃO ENCERRADA</h1><div class="box" id="c"></div><div id="f"></div>');
+          const T=['> reconstruindo memória...','SINAL: você o enviou.','VERA: assinou como testemunha.','HELIX: você autorizou.','ORFEU: era a sua própria voz.',LV[29].s,'Esta não é a primeira vez que você termina.','Execução nº 31.','Se você não lembra das outras 30... quem está respondendo agora?'];
+          let i=0;const next=()=>{if(!$('c'))return;if(i<T.length){$('c').innerHTML+='<p class="in">'+T[i++]+'</p>';noise(.15,.08);tone(110+i*30,1.5,'sine',.15);setTimeout(next,2600)}
+          else $('f').innerHTML='<input id="z" placeholder="> ...">'+btn('ENVIAR','post()')+btn('REINICIAR','reset()')+'<p style="opacity:.12">quantas vezes? escreva: DENOVO</p>'};next()}
+          function post(){if(norm($('z').value)=='DENOVO'){ok();$('c').innerHTML='<p class="in">PÓS-FINAL<br>VERA: "Na próxima, deixe-me lembrar você."<br>Arquivo criado amanhã: execucao_32.log</p>'}else bad()}
+          function reset(){localStorage.removeItem(K);location.reload()}
+          setInterval(()=>{if(Math.random()<.2){const e=document.createElement('div');e.textContent='3 1 4 · 4 4 4';e.style='position:fixed;top:45%;left:30%;color:#39ff6a';document.body.append(e);setTimeout(()=>e.remove(),120)}},9000);
+          home();'''
+
+          JAVA = '''package com.unknown.game;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          public class MainActivity extends Activity {
+            protected void onCreate(Bundle b) {
               super.onCreate(b);
-              android.webkit.WebView w = new android.webkit.WebView(this);
+              WebView w = new WebView(this);
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
+              w.setBackgroundColor(0xff000000);
               setContentView(w);
               w.loadUrl("file:///android_asset/index.html");
             }
-          }
-          EOF
-          cat > app/src/main/assets/index.html <<'EOF'
-          <!DOCTYPE html>
-          <html lang="pt-BR"><head><meta charset="utf-8">
-          <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-          <style>
-          body{margin:0;overflow:hidden;background:#141b26;color:#f2ead8;font:14px sans-serif;touch-action:none;user-select:none}
-          canvas{display:block}
-          button,select,input{font:inherit;background:#2c394d;color:#f2ead8;border:1px solid #56688a;border-radius:6px;padding:8px 10px;margin:2px}
-          button.on{background:#f2b62c;color:#141b26}
-          .bar{position:fixed;left:6px;right:6px;white-space:nowrap;overflow-x:auto}
-          #top{top:4px}#pal{bottom:4px}#ajuda{position:fixed;left:8px;bottom:56px;background:#000a;padding:6px 10px;border-radius:6px;pointer-events:none}
-          #mira,#atacar,#bFaca,#bRec,#bUsar{display:none;position:fixed}#bFaca{right:130px;bottom:40px;padding:18px}#bRec{right:125px;bottom:120px}#bUsar{left:35%;bottom:20%;width:30%;background:#f2b62c;color:#141b26}#mira{left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px}#atacar{right:20px;bottom:70px;padding:24px}
-          .box{display:none;position:fixed;inset:6px;background:#1d2736;padding:8px;overflow:auto;border-radius:8px}
-          #grade{display:grid;grid-template-columns:repeat(5,38px);gap:3px;margin:6px 0}
-          #grade div{height:38px;background:#2c394d;border-radius:4px}
-          textarea{width:100%;height:120px;user-select:text}
-          #hud,#joy,#sair{display:none;position:fixed}
-          #hud{top:8px;left:10px;font-size:16px}
-          #joy{left:24px;bottom:24px;width:110px;height:110px;border-radius:50%;background:#fff2}
-          #sair{right:8px;top:6px}
-          </style></head><body>
-          <div id="top" class="bar">
-          <button id="bPor" class="on">✏️ Colocar</button><button id="bApagar">🧽 Apagar</button><button id="bMover">✋ Mover mapa</button>
-          <button id="bGirar">Girar</button><button id="bMais">+</button><button id="bMenos">−</button>
-          <button id="bAnim">🖐 Animar braços</button><button id="bExemplo">Mapa exemplo</button><button id="bCriar">Criar peça</button><button id="bTexto">Exportar/Importar</button><button id="bJogar">▶ Jogar</button>
-          </div>
-          <div id="ajuda"></div><div id="pal" class="bar"></div><div id="mira">+</div><button id="atacar">Atirar</button><button id="bFaca">🔪 Faca</button><button id="bRec">Recarregar</button><button id="bUsar"></button>
-          <div id="oficina" class="box">
-          <input id="nome" placeholder="Nome da peça" maxlength="16"> Cor <input id="cor" type="color" value="#b5653b">
-          Andar <select id="andar"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select>
-          <label><input id="solida" type="checkbox" checked> Bloqueia passagem</label>
-          <div id="grade"></div>
-          <button id="salvar">Salvar peça</button><button id="limpar">Limpar</button><button class="fechar">Fechar</button>
-          </div>
-          <div id="textos" class="box">
-          <p>Para guardar, copie o texto. Para carregar, cole outro e toque em Importar.</p>
-          <textarea id="txt"></textarea><br>
-          <button id="importar">Importar</button><button id="zerar">Apagar mapa (toque 2x)</button><button class="fechar">Fechar</button> <span id="erro"></span>
-          </div>
-          <div id="hud"></div><div id="joy"></div><button id="sair">Voltar ao editor</button>
-          <script src="three.js"></script><script src="bracos.js"></script>
-          <script>
-          const $=id=>document.getElementById(id), N=20, CHAVE='gerador1';
-          function cubo(x,y,z,w,h,d){return [x,y,z,w,h,d]}
-          function bloco(nome,cor,solida,h,l){const v=[];for(let y=0;y<h;y++)for(let x=0;x<5;x++)for(let z=0;z<l;z++)v.push([x,y,z+Math.floor((5-l)/2),cor]);return {nome,solida,v}}
-          const fixas=[bloco('Parede','#9a8f80',true,4,1),bloco('Casa','#b5653b',true,3,5),bloco('Rua','#454b55',false,1,5),bloco('Carro','#3f7fb5',true,2,3),
-          {nome:'Gerador',solida:true,tipo:'gerador',v:[[1,0,2,'#f2b62c'],[2,0,2,'#f2b62c'],[3,0,2,'#f2b62c'],[2,1,2,'#333333']]},
-          {nome:'Combustível',solida:false,tipo:'gas',v:[[2,0,2,'#d63b2f'],[2,1,2,'#d63b2f']]},
-          {nome:'Zumbi',solida:false,tipo:'zumbi',v:[[2,0,2,'#3d5c45'],[2,1,2,'#6fae5a'],[2,2,2,'#9bd67f']]},
-          {nome:'Porta',solida:true,tipo:'porta',preco:750,v:[0,1,2,3,4].flatMap(x=>[0,1,2,3].map(y=>[x,y,2,x===3&&y===1?'#d8b23a':x%2?'#6b3f22':'#7d4b29']))},
-          ...[['Escopeta',1500,6,8,.9,32],['Submetralhadora',1000,30,2,.09,120],['Rifle',1200,8,5,.3,96]].map(([a,preco,pente,dano,cad,res])=>({nome:'Parede '+a,solida:true,tipo:'arma',arma:{nome:a,pente,dano,cad,res},preco,v:bloco('', '#5b4a44',true,4,5).v})),
-          {nome:'Início',solida:false,tipo:'inicio',v:[[2,0,2,'#38d6e8']]}];
-          let dados={mapa:{},minhas:[]};
-          try{const s=JSON.parse(localStorage.getItem(CHAVE));if(s&&s.mapa)dados=s}catch(e){}
-          const salvar=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(dados))}catch(e){}};
-          const todas=()=>fixas.concat(dados.minhas), achar=n=>todas().find(p=>p.nome===n);
-          const cena=new THREE.Scene(), cam=new THREE.PerspectiveCamera(50,1,.1,200), ren=new THREE.WebGLRenderer({antialias:true});
-          document.body.prepend(ren.domElement);
-          const ajustar=()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
-          addEventListener('resize',ajustar);ajustar();
-          const amb=new THREE.HemisphereLight(0xdfe8ff,0x30281c,1);cena.add(amb);
-          const lampada=new THREE.PointLight(0xffd27a,0,14);cena.add(lampada);
-          const chao=new THREE.Mesh(new THREE.PlaneGeometry(N,N),new THREE.MeshLambertMaterial({color:0x5d6b48}));
-          chao.rotation.x=-Math.PI/2;cena.add(chao);
-          const linhas=new THREE.GridHelper(N,N,0x222222,0x333333);linhas.position.y=.01;cena.add(linhas);
-          const geo=new THREE.BoxGeometry(.2,.2,.2), mats={};
-          const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
-          function modelo(p,rot){const g=new THREE.Group(),f=new THREE.Group();
-            p.v.forEach(([x,y,z,c])=>{const m=new THREE.Mesh(geo,mat(c));m.position.set((x-2)*.2,y*.2+.1,(z-2)*.2);f.add(m)});
-            f.rotation.y=rot*Math.PI/2;g.scale.y=2;
-            if(p.tipo==='arma'){const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.strokeStyle=c.fillStyle='#f4f1e4';c.lineWidth=5;c.lineJoin='round';
-              const linha=a=>{c.beginPath();a.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.stroke()};
-              const n=p.arma.nome;linha([[20,100],[235,100],[235,118],[150,120],[130,135],[90,135],[70,170],[25,170],[50,125],[20,118]]);
-              if(n==='Submetralhadora')linha([[135,135],[165,135],[185,195],[155,200]]);if(n==='Escopeta')linha([[150,122],[220,122],[220,140],[150,140]]);if(n==='Rifle')linha([[90,80],[170,80],[170,98],[90,98]]);
-              c.font='bold 24px sans-serif';c.textAlign='center';c.fillText(n,128,52);c.fillText('$'+p.preco,128,232);
-              const m=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true});
-              for(let i=0;i<4;i++){const q=new THREE.Mesh(new THREE.PlaneGeometry(.96,.5),m),a=i*Math.PI/2;q.position.set(Math.sin(a)*.505,.45,Math.cos(a)*.505);q.rotation.y=a;g.add(q)}}g.add(f);return g}
-          let objs={};
-          function por(k){if(objs[k]){cena.remove(objs[k]);delete objs[k]}
-            const c=dados.mapa[k];if(!c)return;const p=achar(c.n);if(!p)return;
-            const [x,z]=k.split(',').map(Number),m=modelo(p,c.r);m.position.set(x-N/2+.5,0,z-N/2+.5);cena.add(m);objs[k]=m}
-          function redesenhar(){Object.keys(objs).forEach(k=>{cena.remove(objs[k]);delete objs[k]});Object.keys(dados.mapa).forEach(por)}
-          let modo='Por', sel='Parede', rot=0, alvo={x:0,z:0}, dist=20, jogo=null;
-          function paleta(){$('pal').innerHTML='';todas().forEach(p=>{const b=document.createElement('button');b.textContent=p.nome;
-            b.className=p.nome===sel?'on':'';b.onclick=()=>{sel=p.nome;paleta()};$('pal').appendChild(b)})}
-          ['Por','Apagar','Mover'].forEach(m=>$('b'+m).onclick=()=>{modo=m;['Por','Apagar','Mover'].forEach(n=>$('b'+n).className=n===m?'on':'')});
-          $('bGirar').onclick=()=>{rot=(rot+1)%4;$('bGirar').textContent='Girar '+rot*90+'°'};
-          $('bMais').onclick=()=>dist=Math.max(6,dist-3);$('bMenos').onclick=()=>dist=Math.min(36,dist+3);
-          const raio=new THREE.Raycaster();
-          function editar(e){const r=new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);raio.setFromCamera(r,cam);
-            const h=raio.intersectObject(chao)[0];if(!h)return;
-            const x=Math.floor(h.point.x+N/2),z=Math.floor(h.point.z+N/2);if(x<0||z<0||x>=N||z>=N)return;const k=x+','+z;
-            if(modo==='Apagar')delete dados.mapa[k];else{
-              if(achar(sel).tipo==='inicio')Object.keys(dados.mapa).forEach(q=>{if(dados.mapa[q].n===sel){delete dados.mapa[q];por(q)}});
-              dados.mapa[k]={n:sel,r:rot}}
-            por(k);salvar()}
-          let toque=null;const tela=ren.domElement;
-          tela.onpointerdown=e=>{if(!jogo)toque={x:e.clientX,y:e.clientY,andou:false}};
-          tela.onpointermove=e=>{if(!toque)return;const dx=e.clientX-toque.x,dy=e.clientY-toque.y;
-            if(modo==='Mover'){alvo.x-=dx*dist/500;alvo.z-=dy*dist/500;toque.x=e.clientX;toque.y=e.clientY}else if(toque.andou||Math.hypot(dx,dy)>12){toque.andou=true;editar(e)}};
-          tela.onpointerup=e=>{if(toque&&!toque.andou&&modo!=='Mover')editar(e);toque=null};
-          let vox={};
-          function grade(){const a=$('andar').value;$('grade').innerHTML='';for(let z=0;z<5;z++)for(let x=0;x<5;x++){
-            const d=document.createElement('div'),k=x+','+a+','+z;d.style.background=vox[k]||'';
-            d.onclick=()=>{if(vox[k]===$('cor').value)delete vox[k];else vox[k]=$('cor').value;grade()};$('grade').appendChild(d)}}
-          $('bCriar').onclick=()=>{$('oficina').style.display='block';grade()};
-          $('andar').onchange=grade;$('limpar').onclick=()=>{vox={};grade()};
-          $('salvar').onclick=()=>{const nome=$('nome').value.trim(),v=Object.keys(vox).map(k=>[...k.split(',').map(Number),vox[k]]);
-            if(!nome||!v.length||fixas.some(p=>p.nome===nome)){$('nome').value='';$('nome').placeholder='Use um nome novo e pinte blocos';return}
-            dados.minhas=dados.minhas.filter(p=>p.nome!==nome);dados.minhas.push({nome,v,solida:$('solida').checked});
-            sel=nome;salvar();paleta();redesenhar();$('oficina').style.display='none'};
-          document.querySelectorAll('.fechar').forEach(b=>b.onclick=()=>b.parentNode.style.display='none');
-          $('bTexto').onclick=()=>{$('textos').style.display='block';$('txt').value=JSON.stringify(dados);$('erro').textContent=''};
-          $('importar').onclick=()=>{try{const s=JSON.parse($('txt').value);if(!s.mapa||!Array.isArray(s.minhas))throw 0;dados=s;salvar();paleta();redesenhar();$('textos').style.display='none'}catch(e){$('erro').textContent='Texto inválido. Cole o mapa completo.'}};
-          let confirma=0;$('zerar').onclick=()=>{if(Date.now()-confirma<2000){dados.mapa={};salvar();redesenhar();$('textos').style.display='none'}confirma=Date.now()};
-          const rig=criarBracos(),cenaB=new THREE.Scene();cenaB.add(rig.raiz);ren.autoClear=false;
-          const AJUDA={Por:'Escolha uma peça embaixo e toque ou arraste no mapa',Apagar:'Toque ou arraste sobre o que quer apagar',Mover:'Arraste para mover o mapa. Use + e − para zoom'};
-          const dica=()=>$('ajuda').textContent=AJUDA[modo]+(modo==='Por'?' • Selecionada: '+sel:'');
-          $('top').addEventListener('click',dica);$('pal').addEventListener('click',dica);dica();
-          $('bAnim').onclick=()=>location.href='anim.html';
-          function exemplo(){dados.mapa={};const p=(x,z,n)=>dados.mapa[x+','+z]={n,r:0};
-           for(let i=0;i<20;i++){p(i,0,'Parede');p(i,19,'Parede');p(0,i,'Parede');p(19,i,'Parede')}
-           for(let x=1;x<19;x++){p(x,13,'Parede');p(x,6,'Parede')}for(let z=7;z<13;z++){p(6,z,'Parede');p(13,z,'Parede')}
-           [[9,13],[10,13],[6,9],[6,10],[13,9],[13,10],[9,6],[10,6]].forEach(a=>p(a[0],a[1],'Porta'));
-           p(10,17,'Início');p(4,13,'Parede Rifle');p(0,9,'Parede Submetralhadora');p(19,10,'Parede Escopeta');
-           [[8,8],[11,8],[8,10],[11,10]].forEach(a=>p(a[0],a[1],'Carro'));
-           [[2,15],[17,15],[2,8],[17,8],[3,2],[16,2]].forEach(a=>p(a[0],a[1],'Zumbi'));salvar();redesenhar()}
-          $('bExemplo').onclick=exemplo;
-          let olhar=null;
-          addEventListener('pointerdown',e=>{if(jogo&&e.target===ren.domElement)olhar={id:e.pointerId,x:e.clientX,y:e.clientY}});
-          addEventListener('pointermove',e=>{if(!jogo||!olhar||e.pointerId!==olhar.id)return;jogo.yaw-=(e.clientX-olhar.x)*.005;jogo.pitch=Math.max(-1,Math.min(1,jogo.pitch-(e.clientY-olhar.y)*.004));olhar.x=e.clientX;olhar.y=e.clientY});
-          const fim=e=>{if(olhar&&e.pointerId===olhar.id)olhar=null};addEventListener('pointerup',fim);addEventListener('pointercancel',fim);
-          const idx=(x,z)=>[Math.floor(x+N/2),Math.floor(z+N/2)];
-          function caminho(){const [a,b]=idx(jogo.pos.x,jogo.pos.z),d={[a+','+b]:0},fila=[[a,b]];
-           for(let i=0;i<fila.length;i++){const [x,z]=fila[i];[[1,0],[-1,0],[0,1],[0,-1]].forEach(([u,v])=>{const k=(x+u)+','+(z+v);
-            if(d[k]===undefined&&celula(x+u-N/2+.5,z+v-N/2+.5)){d[k]=d[x+','+z]+1;fila.push([x+u,z+v])}})}return d}
-          function zumbi(){const g=new THREE.Group(),pele=0x7d9a6a,roupa=[0x4a4f3c,0x5b4038,0x39485a][Math.random()*3|0];
-           const peca=(c,w,h,d,x,y,z,pai)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);(pai||g).add(m);return m};
-           const membro=(x,y,c,c2,len)=>{const o=new THREE.Group();o.position.set(x,y,0);g.add(o);peca(c,.12,len,.12,0,-len/2,0,o);peca(c2,.1,.1,.11,0,-len-.04,0,o);return o};
-           peca(roupa,.36,.42,.2,0,.82,0);peca(0x2a2a30,.34,.12,.19,0,.56,0);peca(0x5a1010,.14,.1,.02,.05,.86,.105);
-           peca(pele,.23,.24,.22,0,1.17,.02);peca(0x3a3020,.24,.06,.23,0,1.31,.02);peca(0xffd23a,.05,.035,.02,-.055,1.2,.135);peca(0xffd23a,.05,.035,.02,.055,1.2,.135);peca(0x2b0808,.11,.04,.02,0,1.09,.135);
-           g.userData.p=[membro(-.1,.52,0x2f3440,0x1c1612,.42),membro(.1,.52,0x2f3440,0x1c1612,.42)];
-           g.userData.b=[membro(-.25,.98,roupa,pele,.4),membro(.25,.98,roupa,pele,.4)];g.userData.b.forEach(b=>b.rotation.x=-1.4);return g}
-          const pistola=()=>({nome:'M1911',pente:7,dano:3,cad:.22,res:56,n:7});
-          function recarregar(){const j=jogo,a=j&&j.arma;if(!a||j.acao||a.n>=a.pente||!a.res)return;j.acao={nome:'Recarregar',t:0,dur:j.anims.Recarregar.dur}}
-          function ferir(z,d){z.userData.hp-=d;jogo.din+=10;if(z.userData.hp<=0){jogo.din+=60;cena.remove(z);jogo.zumbis=jogo.zumbis.filter(q=>q!==z)}}
-          function alvoFrente(alcance,abre){const j=jogo,fx=-Math.sin(j.yaw),fz=-Math.cos(j.yaw);let melhor=null,md=alcance;
-           j.zumbis.forEach(z=>{const dx=z.position.x-j.pos.x,dz=z.position.z-j.pos.z,f=dx*fx+dz*fz,l=Math.abs(dx*fz-dz*fx);
-            if(f>0&&f<md&&l<abre){for(let q=.3;q<f;q+=.3)if(!celula(j.pos.x+fx*q,j.pos.z+fz*q))return;melhor=z;md=f}});return melhor}
-          let gatilho=false;
-          $('atacar').onpointerdown=()=>gatilho=true;['pointerup','pointercancel','pointerleave'].forEach(n=>$('atacar').addEventListener(n,()=>gatilho=false));
-          function atirar(){const j=jogo,a=j.arma;if(j.acao||j.fim)return;if(!a.n){recarregar();return}a.n--;j.acao={nome:'Atirar',t:0,dur:a.cad};
-           const z=alvoFrente(12,.3);if(z)ferir(z,a.dano)}
-          $('bFaca').onpointerdown=()=>{const j=jogo;if(!j||j.fim||(j.acao&&j.acao.nome==='Faca'))return;j.acao={nome:'Faca',t:0,dur:j.anims.Faca.dur,hit:false}};
-          $('bRec').onpointerdown=recarregar;
-          function perto(){const [x,z]=idx(jogo.pos.x,jogo.pos.z);for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(x+u)+','+(z+v),c=dados.mapa[k],p=c&&achar(c.n);
-           if(p&&(p.tipo==='arma'||(p.tipo==='porta'&&!jogo.abertas[k])))return {k,p}}return null}
-          $('bUsar').onclick=()=>{const j=jogo,a=j&&perto();if(!a||j.din<a.p.preco)return;j.din-=a.p.preco;
-           if(a.p.tipo==='arma'){j.arma={...a.p.arma,n:a.p.arma.pente};j.acao=null;return}
-           const abre=k=>{const c=dados.mapa[k];if(!c||c.n!==a.p.nome||j.abertas[k])return;j.abertas[k]=1;objs[k].visible=false;const [x,z]=k.split(',').map(Number);[[x+1,z],[x-1,z],[x,z+1],[x,z-1]].forEach(q=>abre(q.join(',')))};abre(a.k)};
-          let eixo={x:0,y:0};
-          const joy=$('joy');
-          joy.onpointerdown=joy.onpointermove=e=>{if(!e.buttons&&e.type==='pointermove')return;joy.setPointerCapture(e.pointerId);const r=joy.getBoundingClientRect();
-           let x=(e.clientX-r.left-55)/45,y=(e.clientY-r.top-55)/45,m=Math.max(1,Math.hypot(x,y));eixo={x:x/m,y:y/m}};
-          joy.onpointerup=joy.onpointercancel=()=>eixo={x:0,y:0};
-          const HUD=['hud','joy','sair','mira','atacar','bFaca','bRec'];
-          function modoJogo(j){['top','pal','ajuda'].forEach(i=>$(i).style.display=j?'none':'block');HUD.forEach(i=>$(i).style.display=j?'block':'none');$('bUsar').style.display='none';linhas.visible=!j;amb.intensity=j?.65:1;cena.fog=j?new THREE.Fog(0x0b0d12,3,14):null}
-          function celula(x,z){const [i,k]=idx(x,z);if(i<0||k<0||i>=N||k>=N)return false;const c=dados.mapa[i+','+k],p=c&&achar(c.n);return !p||!p.solida||!!(jogo&&jogo.abertas[i+','+k])}
-          function andar(o,dx,dz){if(celula(o.x+dx+Math.sign(dx)*.22,o.z))o.x+=dx;if(celula(o.x,o.z+dz+Math.sign(dz)*.22))o.z+=dz}
-          $('bJogar').onclick=()=>{jogo={zumbis:[],spawns:[],abertas:{},yaw:0,pitch:0,anims:lerAnims(),arma:pistola(),din:500,vida:100,round:0,falta:0,espera:2,sp:0,dano:9,t:0,fim:'',acao:null,pos:new THREE.Vector3(0,0,0)};
-           Object.keys(dados.mapa).forEach(k=>{const p=achar(dados.mapa[k].n),o=objs[k];if(!p||!o)return;
-            if(p.tipo==='inicio'){jogo.pos.copy(o.position);o.visible=false}if(p.tipo==='zumbi'){o.visible=false;jogo.spawns.push(o.position)}});modoJogo(true)};
-          $('sair').onclick=()=>{jogo.zumbis.forEach(o=>cena.remove(o));jogo=null;gatilho=false;eixo={x:0,y:0};redesenhar();modoJogo(false)};
-          function passo(dt){const j=jogo;if(j.fim)return;j.t+=dt;j.dano+=dt;
-           const c=Math.cos(j.yaw),s=Math.sin(j.yaw),movendo=Math.hypot(eixo.x,eixo.y)>.1;andar(j.pos,(eixo.x*c+eixo.y*s)*2.5*dt,(eixo.y*c-eixo.x*s)*2.5*dt);
-           if(gatilho)atirar();
-           let nome=movendo?'Andar':'Parado',ta=j.t;const a=j.acao;
-           if(a){a.t+=dt;nome=a.nome;ta=Math.min(a.t,j.anims[nome].dur-.001);
-            if(nome==='Faca'&&!a.hit&&a.t>.27){a.hit=true;const z=alvoFrente(1.4,.7);if(z)ferir(z,9)}
-            if(a.t>=a.dur){if(nome==='Recarregar'){const w=j.arma,q=Math.min(w.pente-w.n,w.res);w.n+=q;w.res-=q}j.acao=null}}
-           aplicar(rig,amostra(j.anims[nome],ta));rig.faca.visible=nome==='Faca';efeitos(rig,nome,ta,!j.arma.n);
-           if(!j.zumbis.length&&!j.falta){j.espera-=dt;if(j.espera<=0){j.round++;j.falta=4+j.round*2;j.espera=5}}
-           const d=caminho();j.sp-=dt;
-           if(j.falta&&j.sp<=0&&j.zumbis.length<12){const ok=j.spawns.filter(p=>d[idx(p.x,p.z).join(',')]>2);if(ok.length){const z=zumbi();z.position.copy(ok[Math.random()*ok.length|0]);z.userData.hp=6+j.round*3;cena.add(z);j.zumbis.push(z);j.falta--;j.sp=1.5}}
-           j.zumbis.forEach(z=>{const [x,y]=idx(z.position.x,z.position.z),dist=Math.hypot(j.pos.x-z.position.x,j.pos.z-z.position.z);let tx=j.pos.x,tz=j.pos.z;
-            if(d[x+','+y]>1){for(const [u,v] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(d[u+','+v]<d[x+','+y]){tx=u-N/2+.5;tz=v-N/2+.5;break}}
-            const dx=tx-z.position.x,dz=tz-z.position.z,m=Math.hypot(dx,dz)||1,vel=Math.min(1.9,.7+j.round*.1)*dt;
-            z.rotation.y=Math.atan2(dx,dz);if(dist>.6){z.position.x+=dx/m*vel;z.position.z+=dz/m*vel;const g=Math.sin(j.t*6+z.id)*.5;z.userData.p[0].rotation.x=g;z.userData.p[1].rotation.x=-g}
-            else{j.vida-=30*dt;j.dano=0;z.userData.b.forEach(b=>b.rotation.x=-1.4+Math.sin(j.t*10)*.5)}});
-           if(j.dano>4)j.vida=Math.min(100,j.vida+25*dt);
-           if(j.vida<=0){j.fim='Você foi pego no round '+j.round;gatilho=false}
-           const u=perto(),bu=$('bUsar');bu.style.display=u?'block':'none';if(u)bu.textContent=(u.p.tipo==='porta'?'Abrir porta':'Comprar '+u.p.arma.nome)+' — $'+u.p.preco;
-           $('hud').textContent=j.fim||('Round '+j.round+' | $'+j.din+' | Vida '+Math.ceil(j.vida)+' | '+j.arma.nome+' '+j.arma.n+'/'+j.arma.res)}
-          let antes=0;
-          function loop(t){const dt=Math.min(.05,(t-antes)/1000);antes=t;
-           if(jogo){passo(dt);const b=Math.hypot(eixo.x,eixo.y)*Math.sin(jogo.t*9)*.02;cam.position.set(jogo.pos.x,1.1+b,jogo.pos.z);cam.rotation.set(jogo.pitch,jogo.yaw,0,'YXZ')}
-           else{cam.position.set(alvo.x,dist*1.2,alvo.z+dist*.15);cam.lookAt(alvo.x,0,alvo.z)}
-           cena.background=jogo?new THREE.Color(0x0b0d12):null;
-           ren.clear();ren.render(cena,cam);if(jogo){ren.clearDepth();jogo.sx=(jogo.sx||0)*.85+(jogo.yaw-(jogo.ya||0))*.15;jogo.sy=(jogo.sy||0)*.85+(jogo.pitch-(jogo.pa||0))*.15;jogo.ya=jogo.yaw;jogo.pa=jogo.pitch;
-           rig.raiz.position.copy(cam.position);rig.raiz.quaternion.copy(cam.quaternion);rig.raiz.rotateY(-jogo.sx*.8);rig.raiz.rotateX(-jogo.sy*.8);ren.render(cenaB,cam)}requestAnimationFrame(loop)}
-          if(!Object.keys(dados.mapa).length)exemplo();
-          paleta();redesenhar();requestAnimationFrame(loop);
-          </script></body></html>
-          EOF
-          cat > app/src/main/assets/bracos.js <<'EOF'
-          const mP=new THREE.MeshLambertMaterial({color:0xd9a07a}),mR=new THREE.MeshLambertMaterial({color:0x3b5240});
-          const DEDOS=['Polegar','Indicador','Médio','Anelar','Mínimo'];
-          function criarBracos(){const raiz=new THREE.Group(),ossos={};
-           raiz.add(new THREE.HemisphereLight(0xffffff,0x554433,1.1));
-           function osso(nome,pai,x,y,z,w,h,len,mat){const o=new THREE.Group();o.position.set(x,y,z);pai.add(o);ossos[nome]=o;o.userData.nome=nome;
-            const m=new THREE.Mesh(new THREE.CapsuleGeometry(w/2,Math.max(.005,len-w/2),4,10),mat);m.rotation.x=Math.PI/2;m.scale.z=h/w;m.position.z=-len/2;m.userData.osso=nome;o.add(m);return o}
-           [['D',1],['E',-1]].forEach(([l,s])=>{
-            const b=osso(l+' Braço',raiz,s*.3,-.32,-.05,.13,.13,.34,mR);
-            const a=osso(l+' Antebraço',b,0,0,-.34,.1,.1,.3,mP);
-            const m=osso(l+' Mão',a,0,0,-.3,.13,.05,.13,mP);
-            DEDOS.forEach((d,i)=>{let pai=m,x=i?s*(-.048+(i-1)*.032):-s*.08,z=i?-.13:-.04;
-             for(let n=1;n<=3;n++){const len=(i?.045:.038)-n*.004;pai=osso(l+' '+d+' '+n,pai,x,0,z,.027,.03,len,mP);if(!i&&n===1)pai.rotation.y=s*.6;pai.userData.base=pai.rotation.y;x=0;z=-len}})})
-           const cx=(pai,c,w,h,d,x,y,z,rx)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.rotation.x=rx||0;pai.add(m);return m};
-           ['D','E'].forEach(l=>cx(ossos[l+' Antebraço'],0x26382a,.115,.115,.05,0,0,-.02));
-           const arma=new THREE.Group();arma.position.set(-.01,.015,-.1);ossos['D Mão'].add(arma);
-           const fer=new THREE.Group();arma.add(fer);
-           cx(fer,0x3b3f45,.042,.042,.25,0,.048,-.07);cx(fer,0x6a6f77,.026,.012,.25,0,.073,-.07);cx(fer,0x111111,.008,.016,.012,0,.084,-.188);cx(fer,0x111111,.024,.016,.016,0,.083,.045);
-           for(let i=0;i<7;i++)cx(fer,0x17191c,.045,.034,.004,0,.047,.012+i*.008);cx(fer,0x0a0a0a,.004,.02,.05,.021,.056,-.055);
-           cx(arma,0xb9bec5,.018,.018,.23,0,.048,-.075);cx(arma,0x050505,.012,.012,.006,0,.048,-.197);
-           cx(arma,0x26282d,.038,.022,.2,0,.015,-.055);cx(arma,0x2b2e33,.038,.11,.05,0,-.04,.022,.28);
-           [-1,1].forEach(v=>{cx(arma,0x6b4226,.006,.085,.042,v*.022,-.043,.023,.28);cx(arma,0xc9b27a,.008,.008,.008,v*.024,-.015,.015);cx(arma,0xc9b27a,.008,.008,.008,v*.024,-.07,.031)});
-           cx(arma,0x151515,.012,.008,.065,0,-.032,-.052);cx(arma,0x151515,.012,.034,.008,0,-.016,-.083);cx(arma,0x999999,.008,.028,.008,0,-.012,-.042,-.3);
-           cx(arma,0x111111,.012,.028,.016,0,.062,.066,-.6);cx(arma,0x1a1a1a,.008,.01,.035,-.023,.022,-.015);
-           function pente(){const p=new THREE.Group();arma.add(p);cx(p,0x55595f,.026,.12,.034,0,0,0,.28);cx(p,0x111111,.032,.014,.046,0,-.064,-.018,.28);cx(p,0xd9a441,.014,.014,.03,0,.064,.016,.28);return p}
-           const velho=pente(),novo=pente();
-           const clarao=new THREE.Group();clarao.position.set(0,.048,-.25);arma.add(clarao);
-           [0,.8,1.6,2.4].forEach(a=>{const m=cx(clarao,0xffc43a,.11,.014,.01,0,0,0);m.rotation.z=a;m.material=new THREE.MeshBasicMaterial({color:0xffc43a})});cx(clarao,0xfff3b0,.028,.028,.06,0,0,-.02);
-           const capsula=new THREE.Group();arma.add(capsula);cx(capsula,0xd9a441,.01,.01,.03,0,0,0);
-           const faca=new THREE.Group();faca.position.set(0,.02,-.09);ossos['E Mão'].add(faca);
-           cx(faca,0x2a1c12,.032,.032,.11,0,0,.02);cx(faca,0x888888,.075,.018,.018,0,0,-.04);cx(faca,0xd7dde2,.008,.045,.2,0,0,-.15);cx(faca,0xffffff,.01,.006,.2,0,-.022,-.15);
-           faca.visible=false;
-           return {raiz,ossos,arma,faca,fer,velho,novo,clarao,capsula}}
-          // pente, ferrolho, clarao e mao esquerda na recarga
-          function efeitos(rig,nome,t,vazia){const R=nome==='Recarregar',A=nome==='Atirar',o=rig.ossos,sv=(a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
-           o['E Braço'].position.set(-.3,-.32,-.05);
-           rig.fer.position.z=A?.06*Math.max(0,1-Math.abs(t-.045)/.045):R?.06*(1-sv(2.04,2.09)):vazia?.06:0;
-           rig.clarao.visible=A&&t<.05;rig.clarao.rotation.z=t*90;
-           rig.capsula.visible=A&&t>.02&&t<.2;rig.capsula.position.set(.03+t*1.3,.06+t*.9-t*t*5,-.03+t*.3);rig.capsula.rotation.set(t*30,t*22,0);
-           const q=R?Math.max(0,t-.38):0;
-           rig.velho.visible=!R||t<1;rig.velho.position.set(-q*.12,-.04-(R?.035*sv(.3,.38):0)-q*q*3.2,.022+q*.05);rig.velho.rotation.set(q*3,0,q*4);
-           rig.novo.visible=R&&t>.8&&t<1.66;
-           const a=sv(.85,1.3),b=sv(1.45,1.65);rig.novo.position.set(-.16*(1-a),-.42+.28*a+.1*b,.09-.028*a-.04*b);rig.novo.rotation.set(0,0,-.8*(1-a));
-           if(R&&t>=1.66){rig.velho.visible=true;rig.velho.position.set(0,-.04-.035*(1-sv(1.68,1.76)),.022);rig.velho.rotation.set(0,0,0)}
-           if(!R)return;
-           const peso=sv(.3,.7)*(1-sv(2.14,2.36));if(!peso)return;
-           rig.raiz.updateMatrixWorld(true);
-           const local=(x,y,z)=>rig.raiz.worldToLocal(rig.arma.localToWorld(new THREE.Vector3(x,y,z)));
-           const alvo=local(rig.novo.position.x,rig.novo.position.y-.07,rig.novo.position.z+.03);
-           if(t>=1.66)alvo.copy(local(0,-.13-.09*(1-sv(1.68,1.76))*sv(1.66,1.7),.04));
-           if(t>1.82)alvo.lerp(local(-.04,.06,.04+.06*sv(1.96,2.04)),sv(1.82,1.96));
-           ik(o['E Braço'],o['E Antebraço'],alvo,peso);o['E Mão'].rotation.set(.3*peso,-.5*peso,-.9*peso)}
-          function ik(b,a,alvo,peso){const L1=.34,L2=.3,d=alvo.clone().sub(b.position),n=d.length(),dir=d.normalize(),m=Math.max(.08,Math.min(.62,n));
-           if(n>m)b.position.addScaledVector(dir,(n-m)*peso);
-           const ang=v=>Math.acos(Math.max(-1,Math.min(1,v)));
-           const qb=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,-1),dir).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-ang((L1*L1+m*m-L2*L2)/(2*L1*m))));
-           b.quaternion.slerp(qb,peso);
-           a.quaternion.slerp(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI-ang((L1*L1+L2*L2-m*m)/(2*L1*L2))),peso)}
-          function pose(f){const r={};['D','E'].forEach(l=>{DEDOS.forEach((d,i)=>{if(i)for(let n=1;n<=3;n++)r[l+' '+d+' '+n]=[f,0,0]});r[l+' Braço']=[12,0,0];r[l+' Antebraço']=[8,0,0]});return r}
-          function padrao(){
-           const base=pose(-55);base['D Braço']=[14,10,0];base['D Antebraço']=[6,3,0];base['E Braço']=[-28,0,0];base['D Indicador 1']=[-18,0,0];base['D Indicador 2']=[-30,0,0];
-           const k=(t,o)=>({t,r:{...base,...o}});
-           const f=(b,a,m,d)=>({'E Braço':b,'E Antebraço':a,'E Mão':m,'D Braço':d||[4,18,0]});
-           const g=(x,y,z,m)=>({'D Braço':[x,y,z],'D Mão':[m||0,0,0]});
-           return {
-           Parado:{dur:3.2,q:[k(0,{}),k(.8,g(14.8,10.4,.6)),k(1.6,g(15.6,10,0,1)),k(2.4,g(14.6,9.6,-.6))]},
-           Andar:{dur:.8,q:[k(0,g(12,12,3)),k(.2,g(15.5,10,0,1)),k(.4,g(12,8,-3)),k(.6,g(15.5,10,0,1))]},
-           Atirar:{dur:.22,q:[k(0,{}),k(.035,{...g(20,9,-3,22),'D Antebraço':[14,3,0],'D Indicador 2':[-75,0,0]}),k(.09,{...g(17,10,1,8),'D Indicador 2':[-55,0,0]}),k(.16,g(13,10,0,-3))]},
-           Recarregar:{dur:2.4,q:[k(0,{}),k(.15,g(17,16,12,4)),k(.32,g(19,23,38,8)),k(.45,g(16,23,34,-6)),k(.9,g(18,22,32,2)),k(1.4,g(19,22,30,2)),k(1.68,g(18,22,30)),k(1.76,g(23,21,28,10)),k(1.9,g(18,18,6)),k(2.04,g(19,14,-8,-6)),k(2.12,g(15,12,-3,8)),k(2.28,g(14,10,0))]},
-           Faca:{dur:.9,q:[k(0,f([-28,0,0],[0,0,0],[0,0,0],[14,10,0])),k(.12,f([6,14,10],[18,12,0],[0,10,25])),k(.22,f([20,26,30],[34,22,0],[5,20,55])),k(.31,f([16,-4,5],[6,-4,0],[0,0,0])),k(.39,f([10,-34,-25],[2,-30,0],[-5,-25,-55])),k(.52,f([3,-40,-30],[10,-34,0],[-10,-30,-65])),k(.72,f([-12,-18,-10],[8,-12,0],[0,-10,-20]))]}}}
-          function lerAnims(){try{const a=JSON.parse(localStorage.getItem('anim3'));if(a&&a.Parado&&a.Andar&&a.Faca)return a}catch(e){}return padrao()}
-          function amostra(a,t){const q=a.q,n=q.length;if(!n)return {};t%=a.dur;let i=n-1;while(i>0&&q[i].t>t)i--;
-           const P=j=>q[(j+n)%n].r,fim=i+1<n?q[i+1].t:a.dur+q[0].t,u=fim>q[i].t?Math.max(0,Math.min(1,(t-q[i].t)/(fim-q[i].t))):0,r={},z=[0,0,0];
-           Object.keys({...P(i),...P(i+1)}).forEach(k=>{const a0=P(i-1)[k]||z,a1=P(i)[k]||z,a2=P(i+1)[k]||z,a3=P(i+2)[k]||z;
-            r[k]=a1.map((v,j)=>{const m1=(a2[j]-a0[j])/4,m2=(a3[j]-v)/4,u2=u*u,u3=u2*u;return (2*u3-3*u2+1)*v+(u3-2*u2+u)*m1+(3*u2-2*u3)*a2[j]+(u3-u2)*m2})});return r}
-          function aplicar(rig,r){for(const n in rig.ossos){const o=rig.ossos[n],v=(r[n]||[0,0,0]).map(g=>g*Math.PI/180);o.rotation.set(v[0],(o.userData.base||0)+v[1],v[2])}}
-          EOF
-          cat > app/src/main/assets/anim.html <<'EOF'
-          <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-          <style>body{margin:0;overflow:hidden;background:#232f42;color:#f2ead8;font:13px sans-serif}canvas{display:block}
-          button,select{font:inherit;background:#2c394d;color:#f2ead8;border:1px solid #56688a;border-radius:6px;padding:7px;margin:2px}
-          #painel{position:fixed;right:0;top:0;bottom:0;width:42%;overflow:auto;background:#1a2231;padding:6px}
-          input[type=range]{width:75%;vertical-align:middle}.on{background:#f2b62c;color:#141b26}textarea{width:95%;height:70px}</style></head><body>
-          <div id="painel">
-          <button onclick="location.href='index.html'">← Mapa</button> <select id="anim"><option>Parado</option><option>Andar</option><option>Atirar</option><option>Recarregar</option><option>Faca</option></select>
-          <p>1. Escolha o tempo. 2. Toque numa junta amarela ou escolha o osso. 3. Mova os controles: o quadro é salvo sozinho. 4. Toque em ▶.</p>
-          <div>Tempo <input id="tempo" type="range" min="0" step="0.01"> <span id="vt"></span></div><div id="quadros"></div>
-          <button id="tocar">▶ Tocar</button><button id="apagar">Apagar quadro</button><br>
-          <select id="osso"></select><br>
-          <div>Dobrar <input id="x" type="range" min="-120" max="120"></div>
-          <div>Lado <input id="y" type="range" min="-120" max="120"></div>
-          <div>Torcer <input id="z" type="range" min="-180" max="180"></div>
-          <button id="abrir">Abrir mão</button><button id="fechar">Fechar mão</button><button id="espelhar">Copiar p/ outra mão</button><br>
-          <button id="vista">Vista: olhos</button><button id="reset">Restaurar animação</button>
-          <p>Texto das animações (copie para guardar):</p><textarea id="txt"></textarea><button id="importar">Importar texto</button></div>
-          <script src="three.js"></script><script src="bracos.js"></script>
-          <script>
-          const $=id=>document.getElementById(id),cena=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.02,20),ren=new THREE.WebGLRenderer({antialias:true});
-          document.body.prepend(ren.domElement);const rig=criarBracos();cena.add(rig.raiz);
-          const bola=new THREE.SphereGeometry(.014),mj=new THREE.MeshBasicMaterial({color:0xf2b62c,depthTest:false}),ms=new THREE.MeshBasicMaterial({color:0x38d6e8,depthTest:false}),juntas=[];
-          for(const n in rig.ossos){const j=new THREE.Mesh(bola,mj);j.userData.osso=n;rig.ossos[n].add(j);juntas.push(j);$('osso').add(new Option(n.replace(/^D /,'Direita: ').replace(/^E /,'Esquerda: '),n))}
-          let anims=lerAnims(),t=0,tocando=false,vista=0;
-          const A=()=>anims[$('anim').value],osso=()=>$('osso').value;
-          const gravar=()=>{try{localStorage.setItem('anim3',JSON.stringify(anims))}catch(e){}$('txt').value=JSON.stringify(anims)};
-          function quadro(){let q=A().q.find(q=>Math.abs(q.t-t)<.03);if(!q){q={t:+t.toFixed(2),r:amostra(A(),t)};A().q.push(q);A().q.sort((a,b)=>a.t-b.t)}return q}
-          function ver(){const r=amostra(A(),t);aplicar(rig,r);rig.faca.visible=$('anim').value==='Faca';efeitos(rig,$('anim').value,t,false);$('tempo').max=A().dur-.01;$('tempo').value=t;$('vt').textContent=t.toFixed(2)+'s';
-           const v=r[osso()]||[0,0,0];['x','y','z'].forEach((e,i)=>$(e).value=v[i]);juntas.forEach(j=>j.material=j.userData.osso===osso()?ms:mj)}
-          function lista(){$('quadros').innerHTML='Quadros: ';A().q.forEach(q=>{const b=document.createElement('button');b.textContent=q.t+'s';b.onclick=()=>{tocando=false;t=q.t;ver()};$('quadros').appendChild(b)})}
-          function mudar(f){tocando=false;f(quadro().r);gravar();lista();ver()}
-          ['x','y','z'].forEach((e,i)=>$(e).oninput=()=>{const val=+$(e).value;mudar(r=>{const v=(r[osso()]||[0,0,0]).slice();v[i]=val;r[osso()]=v})});
-          const mao=f=>mudar(r=>{const l=osso()[0];DEDOS.forEach((d,i)=>{for(let n=1;n<=3;n++)r[l+' '+d+' '+n]=[i?f:f/2,0,0]})});
-          $('abrir').onclick=()=>mao(0);$('fechar').onclick=()=>mao(-80);
-          $('espelhar').onclick=()=>mudar(r=>{const l=osso()[0],o=l==='D'?'E':'D';Object.keys(r).filter(n=>n[0]===l).forEach(n=>r[o+n.slice(1)]=[r[n][0],-r[n][1],-r[n][2]])});
-          $('tempo').oninput=()=>{tocando=false;t=+$('tempo').value;ver()};$('osso').onchange=ver;
-          $('anim').onchange=()=>{t=0;lista();ver()};
-          $('tocar').onclick=()=>{tocando=!tocando;$('tocar').textContent=tocando?'■ Parar':'▶ Tocar'};
-          $('apagar').onclick=()=>{if(A().q.length>1){A().q=A().q.filter(q=>Math.abs(q.t-t)>=.03);gravar();lista();ver()}};
-          $('reset').onclick=()=>{anims[$('anim').value]=padrao()[$('anim').value];t=0;gravar();lista();ver()};
-          $('importar').onclick=()=>{try{const a=JSON.parse($('txt').value);if(!['Parado','Andar','Atirar','Recarregar','Faca'].every(n=>a[n]&&Array.isArray(a[n].q)))throw 0;anims=a;t=0;gravar();lista();ver()}catch(e){$('txt').value='Texto inválido'}};
-          $('vista').onclick=()=>{vista=(vista+1)%3;$('vista').textContent='Vista: '+['olhos','lado','cima'][vista]};
-          const raio=new THREE.Raycaster();
-          ren.domElement.onclick=e=>{const w=ren.domElement.clientWidth,h=ren.domElement.clientHeight;raio.setFromCamera(new THREE.Vector2(e.clientX/w*2-1,1-e.clientY/h*2),cam);
-           const a=raio.intersectObjects(juntas,false)[0]||raio.intersectObject(rig.raiz,true)[0];if(a&&a.object.userData.osso){$('osso').value=a.object.userData.osso;ver()}};
-          function ajustar(){const w=innerWidth*.58;ren.setSize(w,innerHeight);cam.aspect=w/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',ajustar);ajustar();
-          let antes=0;function loop(n){const dt=Math.min(.05,(n-antes)/1000);antes=n;if(tocando){t=(t+dt)%A().dur;ver()}
-           if(vista===0){cam.position.set(0,0,.15);cam.rotation.set(-.15,0,0)}else{vista===1?cam.position.set(1.5,-.2,-.45):cam.position.set(0,1.2,-.45);cam.lookAt(0,-.3,-.45)}
-           ren.render(cena,cam);requestAnimationFrame(loop)}
-          lista();gravar();ver();requestAnimationFrame(loop);
-          </script></body></html>
-          EOF
-      - name: Compilar
-        run: gradle :app:assembleDebug --no-daemon
+          }'''
+          def w(path, text):
+              os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+              open(path, 'w', encoding='utf-8').write(text)
+          m = 'app/src/main/'
+          w(m+'assets/index.html', HTML)
+          w(m+'assets/g.js', JS)
+          w(m+'assets/d.js', 'const LV=' + json.dumps(data, ensure_ascii=False) + ';')
+          w(m+'java/com/unknown/game/MainActivity.java', JAVA)
+          w(m+'AndroidManifest.xml', '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="THE UNKNOWN" android:theme="@android:style/Theme.NoTitleBar.Fullscreen"><activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>')
+          w('settings.gradle', "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }\ndependencyResolutionManagement { repositories { google(); mavenCentral() } }\ninclude ':app'\n")
+          w('app/build.gradle', "plugins { id 'com.android.application' version '8.5.2' }\nandroid {\n namespace 'com.unknown.game'\n compileSdk 34\n defaultConfig { applicationId 'com.unknown.game'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }\n}\n")
+          print('OK: 30 fases validadas')
+          PYEOF
+          python3 gen.py
+          node --check app/src/main/assets/g.js
+          node --check app/src/main/assets/d.js
+      - run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: UltimoGerador-APK
+          name: the-unknown-apk
           path: app/build/outputs/apk/debug/app-debug.apk
